@@ -118,19 +118,57 @@ const historicoCampeoes = [
   }
 ];
 
-const FRASES_PRONTAS = [
+const FRASES_REIS = [
   "Donos do campo, senhores da resenha!",
   "Respeita quem mandou no baba hoje!",
   "Futebol arte, raça e resenha garantida!",
-  "Mais um sábado histórico na Arena!",
-  "Vitória gigante dentro das quatro linhas!"
+  "Mais um sábado histórico na Arena!"
 ];
+
+const FRASES_HATTRICK = [
+  "Pediu música no Fantástico! Noite mágica!",
+  "Artilheiro implacável dentro das quatro linhas!",
+  "Chuva de gols na Arena Sinprovenfs!",
+  "Faro de gol apurado e bola no barbante!"
+];
+
+// Redimensiona logo de patrocinador para caber leve e nítida no Firestore
+const otimizarLogoParaBanco = (file) => {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        const maxSide = 360;
+        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+        const w = Math.round(img.width * scale);
+        const h = Math.round(img.height * scale);
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/png', 0.9));
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+};
 
 export default function App() {
   const [aba, setAba] = useState('geral');
-  const [subAbaAdmin, setSubAbaAdmin] = useState('sumula'); // 'sumula' | 'post'
+  const [subAbaAdmin, setSubAbaAdmin] = useState('sumula'); // 'sumula' | 'post' | 'patrocinadores'
   const [historico, setHistorico] = useState([]);
   const [dataSelecionada, setDataSelecionada] = useState('');
+
+  // Banco de Patrocinadores no Firestore
+  const [patrocinadoresBanco, setPatrocinadoresBanco] = useState([]);
+  const [patrocinadoresSelecionadosIds, setPatrocinadoresSelecionadosIds] = useState([]);
+  const [patrocinadoresCarregadosImgs, setPatrocinadoresCarregadosImgs] = useState([]);
+  const [novoPatrocinadorNome, setNovoPatrocinadorNome] = useState('');
+  const [novoPatrocinadorFile, setNovoPatrocinadorFile] = useState(null);
+  const [salvandoPatrocinador, setSalvandoPatrocinador] = useState(false);
 
   useEffect(() => {
     const unsub = onSnapshot(collection(db, "partidas"), (snapshot) => {
@@ -161,6 +199,47 @@ export default function App() {
     return () => unsub();
   }, []);
 
+  // Sincroniza banco de patrocinadores
+  useEffect(() => {
+    const unsub = onSnapshot(collection(db, "patrocinadores"), (snapshot) => {
+      const lista = snapshot.docs
+        .map(d => d.data())
+        .sort((a, b) => (a.ordem || 0) - (b.ordem || 0));
+      setPatrocinadoresBanco(lista);
+      setPatrocinadoresSelecionadosIds((prev) => {
+        if (prev.length === 0 && lista.length > 0) {
+          return lista.filter(p => p.ativoPadrao !== false).slice(0, 6).map(p => p.id);
+        }
+        return prev.filter(id => lista.some(p => p.id === id));
+      });
+    });
+
+    return () => unsub();
+  }, []);
+
+  // Converte patrocinadores selecionados em objetos Image para o Canvas
+  useEffect(() => {
+    const selecionados = patrocinadoresBanco.filter(p => patrocinadoresSelecionadosIds.includes(p.id));
+    if (selecionados.length === 0) {
+      setPatrocinadoresCarregadosImgs([]);
+      return;
+    }
+
+    Promise.all(
+      selecionados.map(
+        (p) =>
+          new Promise((resolve) => {
+            const img = new Image();
+            img.onload = () => resolve(img);
+            img.onerror = () => resolve(null);
+            img.src = p.logoBase64;
+          })
+      )
+    ).then((imgs) => {
+      setPatrocinadoresCarregadosImgs(imgs.filter(Boolean));
+    });
+  }, [patrocinadoresBanco, patrocinadoresSelecionadosIds]);
+
   useEffect(() => {
     if (historico.length > 0 && !dataSelecionada) {
       setDataSelecionada(historico[0].data);
@@ -182,14 +261,16 @@ export default function App() {
   const [golsB, setGolsB] = useState(0);
   const [golsDetalhados, setGolsDetalhados] = useState({});
 
-  // Estados do Gerador de Post (Instagram 1080x1350 - Exclusivo no Admin)
+  // Estados do Gerador de Post (Reis do Sábado + Hat-Trick)
   const canvasRef = useRef(null);
+  const [tipoArte, setTipoArte] = useState('reis'); // 'reis' | 'hattrick'
   const [fotoPostImg, setFotoPostImg] = useState(null);
   const [logoArenaImg, setLogoArenaImg] = useState(null);
-  const [patrocinadoresImgs, setPatrocinadoresImgs] = useState([]);
   const [tituloPost, setTituloPost] = useState('REIS DO SÁBADO');
   const [subtituloPost, setSubtituloPost] = useState('Donos do campo, senhores da resenha!');
   const [dataPostTexto, setDataPostTexto] = useState('EDIÇÃO DE SÁBADO • 2026');
+  const [jogadorHatTrick, setJogadorHatTrick] = useState('Rodrigo');
+  const [golsHatTrick, setGolsHatTrick] = useState(3);
   const [zoomFoto, setZoomFoto] = useState(1);
   const [offsetX, setOffsetX] = useState(0);
   const [offsetY, setOffsetY] = useState(0);
@@ -199,6 +280,17 @@ export default function App() {
     imgLogo.src = '/logo.png';
     imgLogo.onload = () => setLogoArenaImg(imgLogo);
   }, []);
+
+  const trocarTipoArte = (novoTipo) => {
+    setTipoArte(novoTipo);
+    if (novoTipo === 'reis') {
+      setTituloPost('REIS DO SÁBADO');
+      setSubtituloPost(FRASES_REIS[0]);
+    } else {
+      setTituloPost('HAT-TRICK');
+      setSubtituloPost(FRASES_HATTRICK[0]);
+    }
+  };
 
   const handleUploadFotoPost = (e) => {
     const file = e.target.files?.[0];
@@ -217,30 +309,58 @@ export default function App() {
     reader.readAsDataURL(file);
   };
 
-  const handleUploadPatrocinadores = (e) => {
-    const files = Array.from(e.target.files || []).slice(0, 6);
-    if (files.length === 0) return;
+  const handleCadastrarPatrocinador = async (e) => {
+    e.preventDefault();
+    if (!novoPatrocinadorNome.trim() || !novoPatrocinadorFile) {
+      alert('Informe o nome e escolha a imagem da logo do patrocinador.');
+      return;
+    }
 
-    Promise.all(
-      files.map(
-        (file) =>
-          new Promise((resolve) => {
-            const reader = new FileReader();
-            reader.onload = (ev) => {
-              const img = new Image();
-              img.onload = () => resolve(img);
-              img.src = ev.target.result;
-            };
-            reader.readAsDataURL(file);
-          })
-      )
-    ).then((loadedImgs) => {
-      setPatrocinadoresImgs((prev) => [...prev, ...loadedImgs].slice(0, 6));
+    setSalvandoPatrocinador(true);
+    try {
+      const logoBase64 = await otimizarLogoParaBanco(novoPatrocinadorFile);
+      const id = `pat_${Date.now()}`;
+      await setDoc(doc(db, "patrocinadores", id), {
+        id,
+        nome: novoPatrocinadorNome.trim(),
+        logoBase64,
+        ativoPadrao: true,
+        ordem: patrocinadoresBanco.length + 1
+      });
+      setNovoPatrocinadorNome('');
+      setNovoPatrocinadorFile(null);
+      setPatrocinadoresSelecionadosIds(prev => [...prev, id].slice(0, 6));
+      alert('Patrocinador salvo com sucesso no banco de dados!');
+    } catch (err) {
+      console.error(err);
+      alert('Erro ao salvar patrocinador no Firestore.');
+    } finally {
+      setSalvandoPatrocinador(false);
+    }
+  };
+
+  const handleExcluirPatrocinador = async (id) => {
+    if (!window.confirm('Remover este patrocinador permanentemente do banco?')) return;
+    try {
+      await deleteDoc(doc(db, "patrocinadores", id));
+    } catch (err) {
+      console.error(err);
+      alert('Erro ao remover patrocinador.');
+    }
+  };
+
+  const togglePatrocinadorNaArte = (id) => {
+    setPatrocinadoresSelecionadosIds(prev => {
+      if (prev.includes(id)) return prev.filter(x => x !== id);
+      if (prev.length >= 6) {
+        alert('Você pode exibir até 6 patrocinadores por arte.');
+        return prev;
+      }
+      return [...prev, id];
     });
   };
 
-  const limparPatrocinadores = () => setPatrocinadoresImgs([]);
-
+  // Desenho do Canvas (1080 x 1350 px)
   useEffect(() => {
     if (aba !== 'cadastrar' || !autenticado || subAbaAdmin !== 'post') return;
     const canvas = canvasRef.current;
@@ -251,17 +371,25 @@ export default function App() {
 
     ctx.clearRect(0, 0, W, H);
 
-    // 1. Fundo moderno (Verde-esmeralda profundo + iluminação radial + textura diagonal)
+    const isHatTrick = tipoArte === 'hattrick';
+
+    // 1. Fundo temático (Verde/Carbono para Reis do Sábado | Vermelho Escuro/Dourado/Carbono para Hat-Trick)
     const bgGrad = ctx.createLinearGradient(0, 0, W, H);
-    bgGrad.addColorStop(0, '#032218');
-    bgGrad.addColorStop(0.5, '#01120c');
-    bgGrad.addColorStop(1, '#120808');
+    if (isHatTrick) {
+      bgGrad.addColorStop(0, '#2b0909');
+      bgGrad.addColorStop(0.5, '#120707');
+      bgGrad.addColorStop(1, '#041c14');
+    } else {
+      bgGrad.addColorStop(0, '#032218');
+      bgGrad.addColorStop(0.5, '#01120c');
+      bgGrad.addColorStop(1, '#120808');
+    }
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, W, H);
 
     const glowTop = ctx.createRadialGradient(W / 2, 120, 40, W / 2, 120, 620);
-    glowTop.addColorStop(0, 'rgba(16, 185, 129, 0.25)');
-    glowTop.addColorStop(1, 'rgba(16, 185, 129, 0)');
+    glowTop.addColorStop(0, isHatTrick ? 'rgba(239, 68, 68, 0.28)' : 'rgba(16, 185, 129, 0.25)');
+    glowTop.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = glowTop;
     ctx.fillRect(0, 0, W, H);
 
@@ -284,7 +412,7 @@ export default function App() {
     ctx.fillStyle = '#dc2626';
     ctx.fillRect(0, H * 0.67, 14, H * 0.33);
 
-    // 2. Cabeçalho Superior (Logo + Selo Oficial Arena Sinprovenfs)
+    // 2. Cabeçalho Superior
     const headerY = 42;
     if (logoArenaImg) {
       ctx.save();
@@ -300,7 +428,7 @@ export default function App() {
     }
 
     const textStartX = logoArenaImg ? 186 : 60;
-    ctx.fillStyle = '#34d399';
+    ctx.fillStyle = isHatTrick ? '#fca5a5' : '#34d399';
     ctx.font = '800 22px system-ui, -apple-system, sans-serif';
     ctx.fillText('LIGA OFICIAL DE FUTEBOL • FEIRA DE SANTANA', textStartX, headerY + 34);
 
@@ -308,7 +436,7 @@ export default function App() {
     ctx.font = '900 44px system-ui, -apple-system, sans-serif';
     ctx.fillText('ARENA SINPROVENFS', textStartX, headerY + 82);
 
-    // Badge de data à direita no cabeçalho
+    // Badge de data à direita
     ctx.save();
     const badgeW = 310;
     const badgeH = 44;
@@ -332,7 +460,7 @@ export default function App() {
     const frameX = 56;
     const frameY = 178;
     const frameW = W - 112;
-    const frameH = 720;
+    const frameH = 710;
 
     ctx.save();
     ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
@@ -359,29 +487,57 @@ export default function App() {
 
       ctx.drawImage(fotoPostImg, drawX, drawY, drawW, drawH);
 
-      const imgVignette = ctx.createLinearGradient(0, frameY + frameH - 180, 0, frameY + frameH);
+      const imgVignette = ctx.createLinearGradient(0, frameY + frameH - 190, 0, frameY + frameH);
       imgVignette.addColorStop(0, 'rgba(2, 19, 14, 0)');
-      imgVignette.addColorStop(1, 'rgba(2, 19, 14, 0.85)');
+      imgVignette.addColorStop(1, 'rgba(2, 19, 14, 0.88)');
       ctx.fillStyle = imgVignette;
-      ctx.fillRect(frameX, frameY + frameH - 180, frameW, 180);
+      ctx.fillRect(frameX, frameY + frameH - 190, frameW, 190);
     } else {
-      ctx.fillStyle = '#05291e';
+      ctx.fillStyle = isHatTrick ? '#1f0808' : '#05291e';
       ctx.fillRect(frameX, frameY, frameW, frameH);
-      ctx.strokeStyle = 'rgba(52, 211, 153, 0.35)';
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.35)';
       ctx.setLineDash([14, 10]);
       ctx.lineWidth = 4;
       ctx.strokeRect(frameX + 36, frameY + 36, frameW - 72, frameH - 72);
       ctx.setLineDash([]);
 
-      ctx.fillStyle = '#6ee7b7';
+      ctx.fillStyle = '#fde68a';
       ctx.font = '800 32px system-ui, -apple-system, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('📸 ANEXE A FOTO DO SÁBADO AO LADO', W / 2, frameY + frameH / 2 - 10);
-      ctx.fillStyle = '#a7f3d0';
+      ctx.fillText(
+        isHatTrick ? '📸 ANEXE A FOTO DO ARTILHEIRO DO HAT-TRICK' : '📸 ANEXE A FOTO DO SÁBADO AO LADO',
+        W / 2,
+        frameY + frameH / 2 - 10
+      );
+      ctx.fillStyle = '#e2e8f0';
       ctx.font = '500 22px system-ui, -apple-system, sans-serif';
       ctx.fillText('A foto será centralizada automaticamente nesta moldura', W / 2, frameY + frameH / 2 + 34);
     }
     ctx.restore();
+
+    // Selo flutuante de bolas no canto superior direito da foto (exclusivo Hat-Trick)
+    if (isHatTrick) {
+      ctx.save();
+      const pillW = 240;
+      const pillH = 54;
+      const pillX = frameX + frameW - pillW - 24;
+      const pillY = frameY + 24;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(pillX, pillY, pillW, pillH, 27);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = '900 24px system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      const numBolas = Math.min(Number(golsHatTrick) || 3, 5);
+      const bolasTexto = '⚽'.repeat(numBolas);
+      ctx.fillText(`${bolasTexto} ${golsHatTrick} GOLS`, pillX + pillW / 2, pillY + 36);
+      ctx.restore();
+    }
 
     ctx.save();
     ctx.strokeStyle = '#fbbf24';
@@ -391,19 +547,25 @@ export default function App() {
     ctx.stroke();
     ctx.restore();
 
-    // 4. Faixa de Título Principal ("REIS DO SÁBADO" + Dizer Criativo)
-    const bannerY = 858;
-    const bannerH = 198;
+    // 4. Faixa de Título Principal
+    const bannerY = 848;
+    const bannerH = 208;
 
     ctx.save();
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.7)';
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
     ctx.shadowBlur = 24;
     ctx.shadowOffsetY = 10;
 
     const bannerGrad = ctx.createLinearGradient(86, bannerY, W - 86, bannerY + bannerH);
-    bannerGrad.addColorStop(0, '#064e3b');
-    bannerGrad.addColorStop(0.5, '#022c22');
-    bannerGrad.addColorStop(1, '#7f1d1d');
+    if (isHatTrick) {
+      bannerGrad.addColorStop(0, '#7f1d1d');
+      bannerGrad.addColorStop(0.5, '#1e1b18');
+      bannerGrad.addColorStop(1, '#064e3b');
+    } else {
+      bannerGrad.addColorStop(0, '#064e3b');
+      bannerGrad.addColorStop(0.5, '#022c22');
+      bannerGrad.addColorStop(1, '#7f1d1d');
+    }
     ctx.fillStyle = bannerGrad;
     ctx.beginPath();
     ctx.roundRect(86, bannerY, W - 172, bannerH, 22);
@@ -414,8 +576,9 @@ export default function App() {
     ctx.stroke();
     ctx.restore();
 
+    // Tag superior do banner
     ctx.save();
-    const tagW = 280;
+    const tagW = isHatTrick ? 340 : 280;
     const tagH = 34;
     const tagX = W / 2 - tagW / 2;
     const tagY = bannerY - 17;
@@ -427,30 +590,53 @@ export default function App() {
     ctx.fillStyle = '#02130e';
     ctx.font = '900 18px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('👑 DESTAQUES DA ARENA', W / 2, tagY + 23);
+    ctx.fillText(
+      isHatTrick ? `⚽ ARTILHEIRO DA PARTIDA • ${golsHatTrick} GOLS` : '👑 DESTAQUES DA ARENA',
+      W / 2,
+      tagY + 23
+    );
     ctx.restore();
 
+    // Texto Central do Banner
     ctx.save();
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '900 72px system-ui, -apple-system, sans-serif';
-    ctx.shadowColor = 'rgba(0,0,0,0.5)';
+    ctx.shadowColor = 'rgba(0,0,0,0.55)';
     ctx.shadowBlur = 10;
-    ctx.fillText((tituloPost || 'REIS DO SÁBADO').toUpperCase(), W / 2, bannerY + 94);
 
-    ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(220, bannerY + 118);
-    ctx.lineTo(W - 220, bannerY + 118);
-    ctx.stroke();
+    if (isHatTrick) {
+      // Linha 1: HAT-TRICK (Dourado)
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = '900 44px system-ui, -apple-system, sans-serif';
+      ctx.fillText((tituloPost || 'HAT-TRICK').toUpperCase(), W / 2, bannerY + 62);
 
-    ctx.fillStyle = '#fde68a';
-    ctx.font = '700 28px system-ui, -apple-system, sans-serif';
-    ctx.fillText(`“${subtituloPost || 'Donos do campo, senhores da resenha!'}”`, W / 2, bannerY + 162);
+      // Linha 2: Nome do Craque em destaque branco gigante
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 66px system-ui, -apple-system, sans-serif';
+      ctx.fillText((jogadorHatTrick || 'ATLETA').toUpperCase(), W / 2, bannerY + 126);
+
+      // Frase de efeito na base
+      ctx.fillStyle = '#fde68a';
+      ctx.font = '700 25px system-ui, -apple-system, sans-serif';
+      ctx.fillText(`“${subtituloPost || FRASES_HATTRICK[0]}”`, W / 2, bannerY + 174);
+    } else {
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 72px system-ui, -apple-system, sans-serif';
+      ctx.fillText((tituloPost || 'REIS DO SÁBADO').toUpperCase(), W / 2, bannerY + 96);
+
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(220, bannerY + 120);
+      ctx.lineTo(W - 220, bannerY + 120);
+      ctx.stroke();
+
+      ctx.fillStyle = '#fde68a';
+      ctx.font = '700 28px system-ui, -apple-system, sans-serif';
+      ctx.fillText(`“${subtituloPost || FRASES_REIS[0]}”`, W / 2, bannerY + 166);
+    }
     ctx.restore();
 
-    // 5. Área Dedicada aos Patrocinadores
+    // 5. Área Dedicada aos Patrocinadores (Puxados do Banco de Patrocinadores)
     const sponsorAreaY = 1086;
     const sponsorAreaH = 216;
 
@@ -469,14 +655,14 @@ export default function App() {
     ctx.textAlign = 'center';
     ctx.fillText('PATROCINADORES OFICIAIS • ARENA SINPROVENFS', W / 2, sponsorAreaY + 32);
 
-    if (patrocinadoresImgs.length > 0) {
-      const count = patrocinadoresImgs.length;
+    if (patrocinadoresCarregadosImgs.length > 0) {
+      const count = patrocinadoresCarregadosImgs.length;
       const innerW = W - 160;
       const slotW = innerW / count;
       const maxLogoH = 128;
       const maxLogoW = slotW - 24;
 
-      patrocinadoresImgs.forEach((img, index) => {
+      patrocinadoresCarregadosImgs.forEach((img, index) => {
         const ratio = Math.min(maxLogoW / img.width, maxLogoH / img.height);
         const w = img.width * ratio;
         const h = img.height * ratio;
@@ -501,19 +687,39 @@ export default function App() {
         ctx.setLineDash([]);
 
         ctx.fillStyle = '#64748b';
-        ctx.font = '700 16px system-ui, -apple-system, sans-serif';
+        ctx.font = '700 15px system-ui, -apple-system, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(`LOGO ${i + 1}`, sx + sw / 2, sy + sh / 2 + 6);
+        ctx.fillText(`PATROCINADOR ${i + 1}`, sx + sw / 2, sy + sh / 2 + 5);
       }
     }
     ctx.restore();
-  }, [aba, autenticado, subAbaAdmin, fotoPostImg, logoArenaImg, patrocinadoresImgs, tituloPost, subtituloPost, dataPostTexto, zoomFoto, offsetX, offsetY]);
+  }, [
+    aba,
+    autenticado,
+    subAbaAdmin,
+    tipoArte,
+    fotoPostImg,
+    logoArenaImg,
+    patrocinadoresCarregadosImgs,
+    tituloPost,
+    subtituloPost,
+    dataPostTexto,
+    jogadorHatTrick,
+    golsHatTrick,
+    zoomFoto,
+    offsetX,
+    offsetY
+  ]);
 
   const handleBaixarPost = () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const link = document.createElement('a');
-    link.download = `reis-do-sabado-arena-sinprovenfs.png`;
+    const nomeArquivo =
+      tipoArte === 'hattrick'
+        ? `hat-trick-${jogadorHatTrick.toLowerCase().replace(/\s+/g, '-')}-arena-sinprovenfs.png`
+        : `reis-do-sabado-arena-sinprovenfs.png`;
+    link.download = nomeArquivo;
     link.href = canvas.toDataURL('image/png', 1.0);
     link.click();
   };
@@ -1240,7 +1446,7 @@ export default function App() {
             {!autenticado ? (
               <form onSubmit={handleLogin} className="bg-[#02130e] p-6 rounded-2xl border border-amber-500/30 text-center space-y-4 max-w-md mx-auto">
                 <h3 className="text-lg font-black text-amber-300">🔐 Área Restrita do Administrador</h3>
-                <p className="text-emerald-200/70 text-xs">Digite a senha para cadastrar partidas ou gerar artes oficiais da liga.</p>
+                <p className="text-emerald-200/70 text-xs">Digite a senha para cadastrar partidas, gerenciar patrocinadores ou gerar artes oficiais.</p>
                 <input 
                   type="password" 
                   value={senhaInput} 
@@ -1277,7 +1483,18 @@ export default function App() {
                           : 'text-pink-300/80 hover:text-white bg-emerald-950/60 border border-pink-500/30'
                       }`}
                     >
-                      📸 Gerador de Post (Instagram)
+                      📸 Gerador de Post (Reis / Hat-Trick)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSubAbaAdmin('patrocinadores')}
+                      className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-black transition-all ${
+                        subAbaAdmin === 'patrocinadores'
+                          ? 'bg-emerald-500 text-slate-950 shadow'
+                          : 'text-emerald-300/80 hover:text-white bg-emerald-950/60 border border-emerald-500/30'
+                      }`}
+                    >
+                      🤝 Patrocinadores ({patrocinadoresBanco.length})
                     </button>
                   </div>
 
@@ -1290,6 +1507,7 @@ export default function App() {
                   </button>
                 </div>
 
+                {/* SUB-ABA 1: SÚMULA */}
                 {subAbaAdmin === 'sumula' && (
                   <form onSubmit={handleSalvarJogo} className="space-y-5 max-w-4xl mx-auto">
                     <div className="flex justify-between items-center border-b border-emerald-800 pb-3">
@@ -1458,15 +1676,44 @@ export default function App() {
                   </form>
                 )}
 
+                {/* SUB-ABA 2: GERADOR DE POST (REIS DO SÁBADO + HAT-TRICK) */}
                 {subAbaAdmin === 'post' && (
                   <div>
-                    <div className="mb-5 border-b border-emerald-900/70 pb-3">
-                      <h2 className="text-xl font-black text-pink-300 flex items-center gap-2">
-                        📸 Gerador Oficial de Post • Instagram (1080×1350)
-                      </h2>
-                      <p className="text-emerald-200/70 text-xs mt-0.5">
-                        Anexe a foto do sábado, centralize no molde moderno da Arena Sinprovenfs, adicione os patrocinadores e baixe pronto para postar.
-                      </p>
+                    <div className="mb-5 border-b border-emerald-900/70 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div>
+                        <h2 className="text-xl font-black text-pink-300 flex items-center gap-2">
+                          📸 Gerador Oficial de Post • Instagram (1080×1350)
+                        </h2>
+                        <p className="text-emerald-200/70 text-xs mt-0.5">
+                          Escolha o modelo da postagem, centralize a foto e selecione os patrocinadores cadastrados.
+                        </p>
+                      </div>
+
+                      {/* Seletor de Modelo: Reis do Sábado vs Hat-Trick */}
+                      <div className="flex gap-2 bg-[#02130e] p-1.5 rounded-xl border border-emerald-800">
+                        <button
+                          type="button"
+                          onClick={() => trocarTipoArte('reis')}
+                          className={`px-3.5 py-2 rounded-lg text-xs font-black transition-all ${
+                            tipoArte === 'reis'
+                              ? 'bg-emerald-500 text-slate-950 shadow'
+                              : 'text-emerald-200/70 hover:text-white'
+                          }`}
+                        >
+                          👑 Reis do Sábado
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => trocarTipoArte('hattrick')}
+                          className={`px-3.5 py-2 rounded-lg text-xs font-black transition-all ${
+                            tipoArte === 'hattrick'
+                              ? 'bg-red-600 text-white shadow'
+                              : 'text-red-300/80 hover:text-white'
+                          }`}
+                        >
+                          ⚽ Hat-Trick (3+ Gols)
+                        </button>
+                      </div>
                     </div>
 
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -1474,7 +1721,7 @@ export default function App() {
                       <div className="lg:col-span-5 bg-[#02130e] p-4 rounded-2xl border border-emerald-800 space-y-4">
                         <div>
                           <label className="block text-xs font-black uppercase text-pink-300 mb-1.5">
-                            1. Foto Principal do Sábado:
+                            1. {tipoArte === 'hattrick' ? 'Foto do Craque do Hat-Trick:' : 'Foto Principal do Sábado:'}
                           </label>
                           <input
                             type="file"
@@ -1515,7 +1762,7 @@ export default function App() {
 
                             <div>
                               <div className="flex justify-between text-[11px] text-emerald-200 mb-0.5">
-                                <span>Mover Horizontal (Esquerda / Direita)</span>
+                                <span>Mover Horizontal</span>
                                 <span>{offsetX}px</span>
                               </div>
                               <input
@@ -1531,7 +1778,7 @@ export default function App() {
 
                             <div>
                               <div className="flex justify-between text-[11px] text-emerald-200 mb-0.5">
-                                <span>Mover Vertical (Cima / Baixo)</span>
+                                <span>Mover Vertical</span>
                                 <span>{offsetY}px</span>
                               </div>
                               <input
@@ -1547,13 +1794,51 @@ export default function App() {
                           </div>
                         )}
 
+                        {/* Campos específicos para HAT-TRICK */}
+                        {tipoArte === 'hattrick' && (
+                          <div className="bg-red-950/30 p-3 rounded-xl border border-red-800/60 space-y-2.5">
+                            <span className="block text-xs font-black uppercase text-red-300">
+                              ⚽ Dados do Artilheiro (3+ Gols):
+                            </span>
+                            <div className="grid grid-cols-3 gap-2">
+                              <div className="col-span-2">
+                                <span className="block text-[10px] text-emerald-200 mb-1">Jogador:</span>
+                                <input
+                                  type="text"
+                                  list="lista-atletas-hattrick"
+                                  value={jogadorHatTrick}
+                                  onChange={(e) => setJogadorHatTrick(e.target.value)}
+                                  placeholder="Nome do atleta..."
+                                  className="w-full bg-emerald-950 border border-emerald-700 text-white text-xs font-bold p-2 rounded-lg focus:outline-none"
+                                />
+                                <datalist id="lista-atletas-hattrick">
+                                  {ASSOCIADOS_OPCOES.map(nome => (
+                                    <option key={nome} value={nome} />
+                                  ))}
+                                </datalist>
+                              </div>
+                              <div>
+                                <span className="block text-[10px] text-emerald-200 mb-1">Gols na Partida:</span>
+                                <input
+                                  type="number"
+                                  min="3"
+                                  max="15"
+                                  value={golsHatTrick}
+                                  onChange={(e) => setGolsHatTrick(Number(e.target.value))}
+                                  className="w-full bg-emerald-950 border border-emerald-700 text-amber-300 text-center text-xs font-black p-2 rounded-lg focus:outline-none"
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
                         <div className="space-y-2.5">
                           <label className="block text-xs font-black uppercase text-amber-300">
                             2. Textos e Dizeres da Arte:
                           </label>
 
                           <div>
-                            <span className="block text-[11px] text-emerald-300 mb-1">Título Principal:</span>
+                            <span className="block text-[11px] text-emerald-300 mb-1">Título da Faixa:</span>
                             <input
                               type="text"
                               value={tituloPost}
@@ -1571,7 +1856,7 @@ export default function App() {
                               className="w-full bg-emerald-950 border border-emerald-700 text-white text-xs p-2 rounded-lg focus:outline-none"
                             />
                             <div className="flex flex-wrap gap-1 mt-1.5">
-                              {FRASES_PRONTAS.map((frase) => (
+                              {(tipoArte === 'hattrick' ? FRASES_HATTRICK : FRASES_REIS).map((frase) => (
                                 <button
                                   key={frase}
                                   type="button"
@@ -1595,31 +1880,47 @@ export default function App() {
                           </div>
                         </div>
 
-                        <div>
-                          <div className="flex justify-between items-center mb-1.5">
+                        {/* Seleção rápida dos Patrocinadores do Banco */}
+                        <div className="bg-emerald-950/60 p-3 rounded-xl border border-emerald-800 space-y-2">
+                          <div className="flex justify-between items-center">
                             <label className="block text-xs font-black uppercase text-emerald-300">
-                              3. Logos dos Patrocinadores (até 6):
+                              3. Patrocinadores na Arte ({patrocinadoresSelecionadosIds.length}/6):
                             </label>
-                            {patrocinadoresImgs.length > 0 && (
-                              <button
-                                type="button"
-                                onClick={limparPatrocinadores}
-                                className="text-[10px] text-red-300 hover:text-red-200 underline"
-                              >
-                                Limpar logos ({patrocinadoresImgs.length})
-                              </button>
-                            )}
+                            <button
+                              type="button"
+                              onClick={() => setSubAbaAdmin('patrocinadores')}
+                              className="text-[10px] bg-emerald-700 hover:bg-emerald-600 text-white font-bold px-2 py-0.5 rounded"
+                            >
+                              + Gerenciar Banco
+                            </button>
                           </div>
-                          <input
-                            type="file"
-                            accept="image/*"
-                            multiple
-                            onChange={handleUploadPatrocinadores}
-                            className="block w-full text-xs text-emerald-100 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-black file:bg-emerald-600 file:text-white hover:file:bg-emerald-500 cursor-pointer bg-emerald-950/80 rounded-xl border border-emerald-800 p-1.5"
-                          />
-                          <p className="text-[10px] text-emerald-200/60 mt-1">
-                            Você pode selecionar várias imagens de logos de uma vez. Elas serão alinhadas automaticamente na barra inferior.
-                          </p>
+
+                          {patrocinadoresBanco.length === 0 ? (
+                            <p className="text-[11px] text-emerald-200/70">
+                              Nenhum patrocinador cadastrado ainda. Clique em <strong>"+ Gerenciar Banco"</strong> para salvar as logos permanentes.
+                            </p>
+                          ) : (
+                            <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto pt-1">
+                              {patrocinadoresBanco.map((pat) => {
+                                const ativo = patrocinadoresSelecionadosIds.includes(pat.id);
+                                return (
+                                  <button
+                                    key={pat.id}
+                                    type="button"
+                                    onClick={() => togglePatrocinadorNaArte(pat.id)}
+                                    className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all ${
+                                      ativo
+                                        ? 'bg-emerald-500 text-slate-950 border-emerald-300 shadow'
+                                        : 'bg-[#02130e] text-emerald-200/70 border-emerald-800'
+                                    }`}
+                                  >
+                                    <img src={pat.logoBase64} alt={pat.nome} className="w-4 h-4 object-contain bg-white rounded-sm p-0.5" />
+                                    <span>{pat.nome}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
                         </div>
 
                         <button
@@ -1627,7 +1928,7 @@ export default function App() {
                           onClick={handleBaixarPost}
                           className="w-full bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black py-3 px-4 rounded-xl shadow-xl transition-all text-sm flex items-center justify-center gap-2"
                         >
-                          ⬇️ Baixar Imagem Pronta (Instagram)
+                          ⬇️ Baixar Imagem Pronta ({tipoArte === 'hattrick' ? 'Hat-Trick' : 'Reis do Sábado'})
                         </button>
                       </div>
 
@@ -1646,6 +1947,80 @@ export default function App() {
                         </div>
                       </div>
                     </div>
+                  </div>
+                )}
+
+                {/* SUB-ABA 3: BANCO DE PATROCINADORES */}
+                {subAbaAdmin === 'patrocinadores' && (
+                  <div className="max-w-4xl mx-auto space-y-6">
+                    <div className="border-b border-emerald-800 pb-3">
+                      <h3 className="text-lg font-black text-emerald-300">
+                        🤝 Banco Oficial de Patrocinadores
+                      </h3>
+                      <p className="text-emerald-200/70 text-xs mt-0.5">
+                        Cadastre as logos uma única vez. Elas ficarão salvas na nuvem para serem usadas automaticamente em todas as postagens de Reis do Sábado e Hat-Trick.
+                      </p>
+                    </div>
+
+                    <form onSubmit={handleCadastrarPatrocinador} className="bg-[#02130e] p-4 rounded-2xl border border-emerald-800 grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                      <div className="sm:col-span-4">
+                        <label className="block text-[11px] font-bold text-emerald-300 mb-1">Nome do Patrocinador:</label>
+                        <input
+                          type="text"
+                          value={novoPatrocinadorNome}
+                          onChange={(e) => setNovoPatrocinadorNome(e.target.value)}
+                          placeholder="Ex: Olimpo, R2Limpe, Trick..."
+                          className="w-full bg-emerald-950 border border-emerald-700 text-white text-xs p-2 rounded-lg focus:outline-none"
+                          required
+                        />
+                      </div>
+
+                      <div className="sm:col-span-5">
+                        <label className="block text-[11px] font-bold text-emerald-300 mb-1">Imagem da Logo (PNG ou JPG):</label>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => setNovoPatrocinadorFile(e.target.files?.[0] || null)}
+                          className="block w-full text-xs text-emerald-100 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-emerald-600 file:text-white bg-emerald-950 rounded-lg border border-emerald-800 p-1"
+                          required
+                        />
+                      </div>
+
+                      <div className="sm:col-span-3">
+                        <button
+                          type="submit"
+                          disabled={salvandoPatrocinador}
+                          className="w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs py-2.5 px-3 rounded-lg shadow transition-all"
+                        >
+                          {salvandoPatrocinador ? 'Salvando...' : '➕ Salvar no Banco'}
+                        </button>
+                      </div>
+                    </form>
+
+                    {patrocinadoresBanco.length === 0 ? (
+                      <div className="text-center py-8 bg-[#02130e] rounded-2xl border border-emerald-900">
+                        <p className="text-sm font-bold text-emerald-300">Nenhum patrocinador salvo no banco ainda.</p>
+                        <p className="text-xs text-emerald-200/60 mt-1">Adicione os patrocinadores no formulário acima para deixá-los disponíveis em todas as postagens.</p>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+                        {patrocinadoresBanco.map((pat) => (
+                          <div key={pat.id} className="bg-[#02130e] p-3 rounded-xl border border-emerald-800 flex flex-col items-center justify-between gap-2 shadow">
+                            <div className="w-full h-24 bg-white rounded-lg p-2 flex items-center justify-center">
+                              <img src={pat.logoBase64} alt={pat.nome} className="max-h-full max-w-full object-contain" />
+                            </div>
+                            <p className="font-extrabold text-white text-xs text-center truncate w-full">{pat.nome}</p>
+                            <button
+                              type="button"
+                              onClick={() => handleExcluirPatrocinador(pat.id)}
+                              className="w-full bg-red-500/20 hover:bg-red-600 text-red-300 hover:text-white border border-red-500/40 text-[11px] font-bold py-1 rounded-lg transition-all"
+                            >
+                              🗑️ Excluir
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
