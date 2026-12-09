@@ -128,6 +128,7 @@ const FRASES_PRONTAS = [
 
 export default function App() {
   const [aba, setAba] = useState('geral');
+  const [subAbaAdmin, setSubAbaAdmin] = useState('sumula'); // 'sumula' | 'post'
   const [historico, setHistorico] = useState([]);
   const [dataSelecionada, setDataSelecionada] = useState('');
 
@@ -170,7 +171,7 @@ export default function App() {
   const [autenticado, setAutenticado] = useState(false);
 
   const [jogoEditandoId, setJogoEditandoId] = useState(null);
-  const [dataJogo, setDataJogo] = useState('2026-12-07');
+  const [dataJogo, setDataJogo] = useState('2026-12-09');
   const [goleiroA, setGoleiroA] = useState(GOLEIROS_OPCOES[0]);
   const [goleiroB, setGoleiroB] = useState(GOLEIROS_OPCOES[1]);
   const [jogadoresA, setJogadoresA] = useState([]);
@@ -181,7 +182,7 @@ export default function App() {
   const [golsB, setGolsB] = useState(0);
   const [golsDetalhados, setGolsDetalhados] = useState({});
 
-  // Estados do Gerador de Post (Instagram 1080x1350)
+  // Estados do Gerador de Post (Instagram 1080x1350 - Exclusivo no Admin)
   const canvasRef = useRef(null);
   const [fotoPostImg, setFotoPostImg] = useState(null);
   const [logoArenaImg, setLogoArenaImg] = useState(null);
@@ -241,7 +242,7 @@ export default function App() {
   const limparPatrocinadores = () => setPatrocinadoresImgs([]);
 
   useEffect(() => {
-    if (aba !== 'post') return;
+    if (aba !== 'cadastrar' || !autenticado || subAbaAdmin !== 'post') return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -258,14 +259,12 @@ export default function App() {
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, W, H);
 
-    // Brilho radial superior
     const glowTop = ctx.createRadialGradient(W / 2, 120, 40, W / 2, 120, 620);
     glowTop.addColorStop(0, 'rgba(16, 185, 129, 0.25)');
     glowTop.addColorStop(1, 'rgba(16, 185, 129, 0)');
     ctx.fillStyle = glowTop;
     ctx.fillRect(0, 0, W, H);
 
-    // Linhas diagonais sutis no fundo (estilo broadcast esportivo)
     ctx.save();
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
     ctx.lineWidth = 18;
@@ -329,13 +328,12 @@ export default function App() {
     ctx.fillText(dataPostTexto.toUpperCase(), badgeX + badgeW / 2, badgeY + 29);
     ctx.restore();
 
-    // 3. Quadro Central da Foto (Moldura Retangular Chanfrada Moderna)
+    // 3. Quadro Central da Foto
     const frameX = 56;
     const frameY = 178;
-    const frameW = W - 112; // 968px
+    const frameW = W - 112;
     const frameH = 720;
 
-    // Sombra externa da moldura
     ctx.save();
     ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
     ctx.shadowBlur = 35;
@@ -346,7 +344,6 @@ export default function App() {
     ctx.fill();
     ctx.restore();
 
-    // Recorte e desenho da foto centralizada
     ctx.save();
     ctx.beginPath();
     ctx.roundRect(frameX, frameY, frameW, frameH, 28);
@@ -362,14 +359,12 @@ export default function App() {
 
       ctx.drawImage(fotoPostImg, drawX, drawY, drawW, drawH);
 
-      // Vinheta sutil na base da foto para destacar o banner do título
       const imgVignette = ctx.createLinearGradient(0, frameY + frameH - 180, 0, frameY + frameH);
       imgVignette.addColorStop(0, 'rgba(2, 19, 14, 0)');
       imgVignette.addColorStop(1, 'rgba(2, 19, 14, 0.85)');
       ctx.fillStyle = imgVignette;
       ctx.fillRect(frameX, frameY + frameH - 180, frameW, 180);
     } else {
-      // Placeholder elegante enquanto nenhuma foto é carregada
       ctx.fillStyle = '#05291e';
       ctx.fillRect(frameX, frameY, frameW, frameH);
       ctx.strokeStyle = 'rgba(52, 211, 153, 0.35)';
@@ -388,7 +383,6 @@ export default function App() {
     }
     ctx.restore();
 
-    // Borda dupla moderna (Dourado + Verde) ao redor da foto
     ctx.save();
     ctx.strokeStyle = '#fbbf24';
     ctx.lineWidth = 5;
@@ -401,7 +395,6 @@ export default function App() {
     const bannerY = 858;
     const bannerH = 198;
 
-    // Cartão flutuante central sobrepondo levemente a base da foto
     ctx.save();
     ctx.shadowColor = 'rgba(0, 0, 0, 0.7)';
     ctx.shadowBlur = 24;
@@ -421,7 +414,6 @@ export default function App() {
     ctx.stroke();
     ctx.restore();
 
-    // Tag superior do banner ("DESTAQUE DA RODADA")
     ctx.save();
     const tagW = 280;
     const tagH = 34;
@@ -438,7 +430,6 @@ export default function App() {
     ctx.fillText('👑 DESTAQUES DA ARENA', W / 2, tagY + 23);
     ctx.restore();
 
-    // Título Principal: REIS DO SÁBADO
     ctx.save();
     ctx.textAlign = 'center';
     ctx.fillStyle = '#ffffff';
@@ -447,7 +438,6 @@ export default function App() {
     ctx.shadowBlur = 10;
     ctx.fillText((tituloPost || 'REIS DO SÁBADO').toUpperCase(), W / 2, bannerY + 94);
 
-    // Linha divisória dourada
     ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -455,13 +445,12 @@ export default function App() {
     ctx.lineTo(W - 220, bannerY + 118);
     ctx.stroke();
 
-    // Frase / Dizer criativo
     ctx.fillStyle = '#fde68a';
     ctx.font = '700 28px system-ui, -apple-system, sans-serif';
     ctx.fillText(`“${subtituloPost || 'Donos do campo, senhores da resenha!'}”`, W / 2, bannerY + 162);
     ctx.restore();
 
-    // 5. Área Dedicada aos Patrocinadores (Rodapé limpo e organizado)
+    // 5. Área Dedicada aos Patrocinadores
     const sponsorAreaY = 1086;
     const sponsorAreaH = 216;
 
@@ -475,7 +464,6 @@ export default function App() {
     ctx.lineWidth = 3;
     ctx.stroke();
 
-    // Título da área de patrocinadores
     ctx.fillStyle = '#064e3b';
     ctx.font = '900 18px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'center';
@@ -497,7 +485,6 @@ export default function App() {
         ctx.drawImage(img, x, y, w, h);
       });
     } else {
-      // Slots visuais indicando o espaço dos patrocinadores
       const slots = 5;
       const innerW = W - 160;
       const slotW = innerW / slots;
@@ -520,7 +507,7 @@ export default function App() {
       }
     }
     ctx.restore();
-  }, [aba, fotoPostImg, logoArenaImg, patrocinadoresImgs, tituloPost, subtituloPost, dataPostTexto, zoomFoto, offsetX, offsetY]);
+  }, [aba, autenticado, subAbaAdmin, fotoPostImg, logoArenaImg, patrocinadoresImgs, tituloPost, subtituloPost, dataPostTexto, zoomFoto, offsetX, offsetY]);
 
   const handleBaixarPost = () => {
     const canvas = canvasRef.current;
@@ -602,6 +589,7 @@ export default function App() {
 
   const handleEditarJogo = (dataRodada, jogo) => {
     if (!autenticado) {
+      setSubAbaAdmin('sumula');
       setAba('cadastrar');
       alert('Por favor, faça login como administrador na aba Cadastrar para editar partidas.');
       return;
@@ -630,11 +618,13 @@ export default function App() {
     }
     setGolsDetalhados(mapGols);
 
+    setSubAbaAdmin('sumula');
     setAba('cadastrar');
   };
 
   const handleDeletarJogo = async (idJogo) => {
     if (!autenticado) {
+      setSubAbaAdmin('sumula');
       setAba('cadastrar');
       alert('Por favor, faça login como administrador na aba Cadastrar para excluir partidas.');
       return;
@@ -828,12 +818,6 @@ export default function App() {
               className={`px-3 py-1.5 rounded-lg transition-all ${aba === 'historico' ? 'bg-purple-600 text-white shadow-md font-bold' : 'text-emerald-200/70 hover:text-white'}`}
             >
               🏆 Histórico
-            </button>
-            <button 
-              onClick={() => setAba('post')}
-              className={`px-3 py-1.5 rounded-lg transition-all ${aba === 'post' ? 'bg-pink-600 text-white shadow-md font-black' : 'bg-emerald-900/80 text-pink-300 hover:text-white border border-pink-500/40'}`}
-            >
-              📸 Gerador de Post
             </button>
             <button 
               onClick={() => { resetForm(); setAba('cadastrar'); }}
@@ -1251,203 +1235,12 @@ export default function App() {
           </div>
         )}
 
-        {aba === 'post' && (
-          <div className="bg-emerald-950/60 p-4 sm:p-6 rounded-2xl border border-emerald-900/80 max-w-6xl mx-auto">
-            <div className="mb-5 border-b border-emerald-900/70 pb-3">
-              <h2 className="text-xl font-black text-pink-300 flex items-center gap-2">
-                📸 Gerador Oficial de Post • Instagram (1080×1350)
-              </h2>
-              <p className="text-emerald-200/70 text-xs mt-0.5">
-                Anexe a foto do sábado, centralize no molde moderno da Arena Sinprovenfs, adicione os patrocinadores e baixe pronto para postar.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              {/* Painel de Controles (Esquerda) */}
-              <div className="lg:col-span-5 bg-[#02130e] p-4 rounded-2xl border border-emerald-800 space-y-4">
-                <div>
-                  <label className="block text-xs font-black uppercase text-pink-300 mb-1.5">
-                    1. Foto Principal do Sábado:
-                  </label>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleUploadFotoPost}
-                    className="block w-full text-xs text-emerald-100 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-black file:bg-pink-600 file:text-white hover:file:bg-pink-500 cursor-pointer bg-emerald-950/80 rounded-xl border border-emerald-800 p-1.5"
-                  />
-                </div>
-
-                {fotoPostImg && (
-                  <div className="bg-emerald-950/60 p-3 rounded-xl border border-emerald-800 space-y-2.5">
-                    <div className="flex justify-between items-center">
-                      <span className="text-[11px] font-bold text-amber-300 uppercase">🎯 Enquadramento e Centralização</span>
-                      <button
-                        type="button"
-                        onClick={() => { setZoomFoto(1); setOffsetX(0); setOffsetY(0); }}
-                        className="text-[10px] bg-emerald-800 text-emerald-100 px-2 py-0.5 rounded hover:bg-emerald-700"
-                      >
-                        Resetar
-                      </button>
-                    </div>
-
-                    <div>
-                      <div className="flex justify-between text-[11px] text-emerald-200 mb-0.5">
-                        <span>Zoom da Foto</span>
-                        <span>{Math.round(zoomFoto * 100)}%</span>
-                      </div>
-                      <input
-                        type="range"
-                        min="0.8"
-                        max="2.2"
-                        step="0.02"
-                        value={zoomFoto}
-                        onChange={(e) => setZoomFoto(parseFloat(e.target.value))}
-                        className="w-full accent-amber-400"
-                      />
-                    </div>
-
-                    <div>
-                      <div className="flex justify-between text-[11px] text-emerald-200 mb-0.5">
-                        <span>Mover Horizontal (Esquerda / Direita)</span>
-                        <span>{offsetX}px</span>
-                      </div>
-                      <input
-                        type="range"
-                        min="-400"
-                        max="400"
-                        step="5"
-                        value={offsetX}
-                        onChange={(e) => setOffsetX(parseInt(e.target.value, 10))}
-                        className="w-full accent-emerald-400"
-                      />
-                    </div>
-
-                    <div>
-                      <div className="flex justify-between text-[11px] text-emerald-200 mb-0.5">
-                        <span>Mover Vertical (Cima / Baixo)</span>
-                        <span>{offsetY}px</span>
-                      </div>
-                      <input
-                        type="range"
-                        min="-400"
-                        max="400"
-                        step="5"
-                        value={offsetY}
-                        onChange={(e) => setOffsetY(parseInt(e.target.value, 10))}
-                        className="w-full accent-emerald-400"
-                      />
-                    </div>
-                  </div>
-                )}
-
-                <div className="space-y-2.5">
-                  <label className="block text-xs font-black uppercase text-amber-300">
-                    2. Textos e Dizeres da Arte:
-                  </label>
-
-                  <div>
-                    <span className="block text-[11px] text-emerald-300 mb-1">Título Principal:</span>
-                    <input
-                      type="text"
-                      value={tituloPost}
-                      onChange={(e) => setTituloPost(e.target.value)}
-                      className="w-full bg-emerald-950 border border-emerald-700 text-white text-xs font-bold p-2 rounded-lg focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <span className="block text-[11px] text-emerald-300 mb-1">Dizer Criativo (Frase de Destaque):</span>
-                    <input
-                      type="text"
-                      value={subtituloPost}
-                      onChange={(e) => setSubtituloPost(e.target.value)}
-                      className="w-full bg-emerald-950 border border-emerald-700 text-white text-xs p-2 rounded-lg focus:outline-none"
-                    />
-                    <div className="flex flex-wrap gap-1 mt-1.5">
-                      {FRASES_PRONTAS.map((frase) => (
-                        <button
-                          key={frase}
-                          type="button"
-                          onClick={() => setSubtituloPost(frase)}
-                          className="text-[10px] bg-emerald-900/70 hover:bg-emerald-700 text-emerald-200 px-2 py-0.5 rounded-full border border-emerald-700/60 transition-colors"
-                        >
-                          {frase}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div>
-                    <span className="block text-[11px] text-emerald-300 mb-1">Selo de Data / Rodada:</span>
-                    <input
-                      type="text"
-                      value={dataPostTexto}
-                      onChange={(e) => setDataPostTexto(e.target.value)}
-                      className="w-full bg-emerald-950 border border-emerald-700 text-white text-xs p-2 rounded-lg focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <div className="flex justify-between items-center mb-1.5">
-                    <label className="block text-xs font-black uppercase text-emerald-300">
-                      3. Logos dos Patrocinadores (até 6):
-                    </label>
-                    {patrocinadoresImgs.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={limparPatrocinadores}
-                        className="text-[10px] text-red-300 hover:text-red-200 underline"
-                      >
-                        Limpar logos ({patrocinadoresImgs.length})
-                      </button>
-                    )}
-                  </div>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    onChange={handleUploadPatrocinadores}
-                    className="block w-full text-xs text-emerald-100 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-black file:bg-emerald-600 file:text-white hover:file:bg-emerald-500 cursor-pointer bg-emerald-950/80 rounded-xl border border-emerald-800 p-1.5"
-                  />
-                  <p className="text-[10px] text-emerald-200/60 mt-1">
-                    Você pode selecionar várias imagens de logos de uma vez. Elas serão alinhadas automaticamente na barra inferior.
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleBaixarPost}
-                  className="w-full bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black py-3 px-4 rounded-xl shadow-xl transition-all text-sm flex items-center justify-center gap-2"
-                >
-                  ⬇️ Baixar Imagem Pronta (Instagram)
-                </button>
-              </div>
-
-              {/* Pré-visualização ao Vivo (Direita) */}
-              <div className="lg:col-span-7 flex flex-col items-center bg-[#02130e] p-4 rounded-2xl border border-emerald-800">
-                <span className="text-[11px] font-bold uppercase text-emerald-400 mb-2 tracking-wider">
-                  Pré-visualização em Alta Resolução (1080 × 1350 px)
-                </span>
-                <div className="w-full max-w-[440px] rounded-2xl overflow-hidden shadow-2xl border-2 border-emerald-700/80">
-                  <canvas
-                    ref={canvasRef}
-                    width={1080}
-                    height={1350}
-                    className="w-full h-auto block"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
         {aba === 'cadastrar' && (
-          <div className="bg-emerald-950/60 p-4 sm:p-6 rounded-2xl border border-emerald-900/80 max-w-4xl mx-auto">
+          <div className="bg-emerald-950/60 p-4 sm:p-6 rounded-2xl border border-emerald-900/80 max-w-6xl mx-auto">
             {!autenticado ? (
-              <form onSubmit={handleLogin} className="bg-[#02130e] p-6 rounded-2xl border border-amber-500/30 text-center space-y-4">
+              <form onSubmit={handleLogin} className="bg-[#02130e] p-6 rounded-2xl border border-amber-500/30 text-center space-y-4 max-w-md mx-auto">
                 <h3 className="text-lg font-black text-amber-300">🔐 Área Restrita do Administrador</h3>
-                <p className="text-emerald-200/70 text-xs">Digite a senha para cadastrar ou editar partidas da liga.</p>
+                <p className="text-emerald-200/70 text-xs">Digite a senha para cadastrar partidas ou gerar artes oficiais da liga.</p>
                 <input 
                   type="password" 
                   value={senhaInput} 
@@ -1460,171 +1253,402 @@ export default function App() {
                 </button>
               </form>
             ) : (
-              <form onSubmit={handleSalvarJogo} className="space-y-5">
-                <div className="flex justify-between items-center border-b border-emerald-800 pb-3">
-                  <h3 className="text-lg font-black text-amber-300">
-                    {jogoEditandoId ? '✏️ Editar Partida Existente' : '➕ Cadastrar Nova Partida'}
-                  </h3>
-                  {jogoEditandoId && (
-                    <button type="button" onClick={resetForm} className="text-xs bg-red-500/20 text-red-300 border border-red-500/40 px-2.5 py-1 rounded-lg">
-                      Cancelar Edição
+              <div className="space-y-6">
+                {/* Menu Interno Exclusivo do Administrador */}
+                <div className="flex flex-wrap items-center justify-between gap-2 bg-[#02130e] p-2 rounded-xl border border-emerald-800">
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setSubAbaAdmin('sumula')}
+                      className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-black transition-all ${
+                        subAbaAdmin === 'sumula'
+                          ? 'bg-amber-400 text-slate-950 shadow'
+                          : 'text-emerald-200/70 hover:text-white bg-emerald-950/60'
+                      }`}
+                    >
+                      📋 Cadastrar / Editar Súmula
                     </button>
-                  )}
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold uppercase text-emerald-400 mb-1">📅 Data do Jogo:</label>
-                  <input 
-                    type="date" 
-                    value={dataJogo} 
-                    onChange={(e) => setDataJogo(e.target.value)} 
-                    className="bg-[#02130e] border border-emerald-700 text-white p-2 rounded-lg font-bold text-xs" 
-                    required 
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="bg-[#02130e] p-3 rounded-xl border border-red-900/60 space-y-3">
-                    <p className="font-extrabold text-red-400 text-center uppercase tracking-wide text-xs">Time Vermelho</p>
-                    <div>
-                      <label className="block text-[11px] font-bold text-emerald-400 mb-1">🧤 Goleiro (Time Vermelho):</label>
-                      <select 
-                        value={goleiroA} 
-                        onChange={(e) => setGoleiroA(e.target.value)} 
-                        className="bg-emerald-950 text-white font-bold text-xs p-1.5 rounded-lg border border-emerald-700 w-full"
-                      >
-                        {GOLEIROS_OPCOES.map(g => <option key={g} value={g}>{g}</option>)}
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block text-[11px] font-bold text-emerald-400 mb-1.5">⭐ Jogadores Titulares:</label>
-                      <div className="flex flex-wrap gap-1 max-h-40 overflow-y-auto p-1.5 bg-emerald-950/60 rounded-lg border border-emerald-800">
-                        {ASSOCIADOS_OPCOES.map(nome => (
-                          <button 
-                            type="button" 
-                            key={nome} 
-                            onClick={() => toggleJogador('A', nome)} 
-                            className={`text-[10px] px-2 py-0.5 rounded-full border transition-all ${jogadoresA.includes(nome) ? 'bg-red-600 text-white font-bold border-red-500' : 'bg-[#02130e] text-emerald-200 border-emerald-800'}`}
-                          >
-                            {nome}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="block text-[11px] font-bold text-amber-400 mb-1.5">🔄 Substitutos:</label>
-                      <div className="flex flex-wrap gap-1 max-h-32 overflow-y-auto p-1.5 bg-emerald-950/60 rounded-lg border border-emerald-800">
-                        {ASSOCIADOS_OPCOES.map(nome => (
-                          <button 
-                            type="button" 
-                            key={nome} 
-                            onClick={() => toggleSubstituto('A', nome)} 
-                            className={`text-[10px] px-2 py-0.5 rounded-full border transition-all ${substitutosA.includes(nome) ? 'bg-amber-400 text-slate-950 font-bold border-amber-300' : 'bg-[#02130e] text-emerald-200/60 border-emerald-800'}`}
-                          >
-                            {nome}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSubAbaAdmin('post')}
+                      className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-black transition-all ${
+                        subAbaAdmin === 'post'
+                          ? 'bg-pink-600 text-white shadow'
+                          : 'text-pink-300/80 hover:text-white bg-emerald-950/60 border border-pink-500/30'
+                      }`}
+                    >
+                      📸 Gerador de Post (Instagram)
+                    </button>
                   </div>
 
-                  <div className="bg-[#02130e] p-3 rounded-xl border border-slate-700 space-y-3">
-                    <p className="font-extrabold text-slate-100 text-center uppercase tracking-wide text-xs">Time Branco</p>
-                    <div>
-                      <label className="block text-[11px] font-bold text-emerald-400 mb-1">🧤 Goleiro (Time Branco):</label>
-                      <select 
-                        value={goleiroB} 
-                        onChange={(e) => setGoleiroB(e.target.value)} 
-                        className="bg-emerald-950 text-white font-bold text-xs p-1.5 rounded-lg border border-emerald-700 w-full"
-                      >
-                        {GOLEIROS_OPCOES.map(g => <option key={g} value={g}>{g}</option>)}
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block text-[11px] font-bold text-emerald-400 mb-1.5">⭐ Jogadores Titulares:</label>
-                      <div className="flex flex-wrap gap-1 max-h-40 overflow-y-auto p-1.5 bg-emerald-950/60 rounded-lg border border-emerald-800">
-                        {ASSOCIADOS_OPCOES.map(nome => (
-                          <button 
-                            type="button" 
-                            key={nome} 
-                            onClick={() => toggleJogador('B', nome)} 
-                            className={`text-[10px] px-2 py-0.5 rounded-full border transition-all ${jogadoresB.includes(nome) ? 'bg-slate-200 text-slate-950 font-bold border-white' : 'bg-[#02130e] text-emerald-200 border-emerald-800'}`}
-                          >
-                            {nome}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="block text-[11px] font-bold text-amber-400 mb-1.5">🔄 Substitutos:</label>
-                      <div className="flex flex-wrap gap-1 max-h-32 overflow-y-auto p-1.5 bg-emerald-950/60 rounded-lg border border-emerald-800">
-                        {ASSOCIADOS_OPCOES.map(nome => (
-                          <button 
-                            type="button" 
-                            key={nome} 
-                            onClick={() => toggleSubstituto('B', nome)} 
-                            className={`text-[10px] px-2 py-0.5 rounded-full border transition-all ${substitutosB.includes(nome) ? 'bg-amber-400 text-slate-950 font-bold border-amber-300' : 'bg-[#02130e] text-emerald-200/60 border-emerald-800'}`}
-                          >
-                            {nome}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="bg-[#02130e] p-3 rounded-xl border border-emerald-700 space-y-2">
-                  <p className="font-extrabold text-amber-300 text-center uppercase tracking-wide text-xs">⚽ Lançamento de Gols Marcados (Incluindo Goleiros)</p>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <div>
-                      <p className="text-[11px] font-bold text-red-400 mb-1.5">Atletas do Time Vermelho:</p>
-                      <div className="space-y-1 max-h-44 overflow-y-auto">
-                        {listaGolsTimeA.map(nome => (
-                          <div key={nome} className="flex justify-between items-center bg-emerald-950/80 p-1.5 rounded-lg text-xs">
-                            <span className={`font-bold text-[11px] ${nome === goleiroA ? 'text-amber-300' : 'text-white'}`}>
-                              {nome === goleiroA ? `🧤 ${nome}` : nome}
-                            </span>
-                            <div className="flex items-center gap-1.5">
-                              <button type="button" onClick={() => handleGolsJogador(nome, -1)} className="bg-[#010a07] text-white font-black w-5 h-5 rounded flex items-center justify-center text-xs">-</button>
-                              <span className="font-black text-amber-300 w-3 text-center text-xs">{golsDetalhados[nome] || 0}</span>
-                              <button type="button" onClick={() => handleGolsJogador(nome, 1)} className="bg-emerald-500 text-slate-950 font-black w-5 h-5 rounded flex items-center justify-center text-xs">+</button>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div>
-                      <p className="text-[11px] font-bold text-slate-200 mb-1.5">Atletas do Time Branco:</p>
-                      <div className="space-y-1 max-h-44 overflow-y-auto">
-                        {listaGolsTimeB.map(nome => (
-                          <div key={nome} className="flex justify-between items-center bg-emerald-950/80 p-1.5 rounded-lg text-xs">
-                            <span className={`font-bold text-[11px] ${nome === goleiroB ? 'text-amber-300' : 'text-white'}`}>
-                              {nome === goleiroB ? `🧤 ${nome}` : nome}
-                            </span>
-                            <div className="flex items-center gap-1.5">
-                              <button type="button" onClick={() => handleGolsJogador(nome, -1)} className="bg-[#010a07] text-white font-black w-5 h-5 rounded flex items-center justify-center text-xs">-</button>
-                              <span className="font-black text-amber-300 w-3 text-center text-xs">{golsDetalhados[nome] || 0}</span>
-                              <button type="button" onClick={() => handleGolsJogador(nome, 1)} className="bg-emerald-500 text-slate-950 font-black w-5 h-5 rounded flex items-center justify-center text-xs">+</button>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex justify-end gap-2 pt-3 border-t border-emerald-800">
-                  <button type="submit" className="bg-emerald-500 text-slate-950 font-black px-5 py-2.5 rounded-xl shadow-lg hover:bg-emerald-400 transition-all text-xs">
-                    💾 Salvar Súmula
+                  <button
+                    type="button"
+                    onClick={() => setAutenticado(false)}
+                    className="text-[11px] text-red-300 hover:text-red-200 px-3 py-1.5 rounded-lg border border-red-500/30 bg-red-950/30"
+                  >
+                    🔒 Sair do Admin
                   </button>
                 </div>
-              </form>
+
+                {subAbaAdmin === 'sumula' && (
+                  <form onSubmit={handleSalvarJogo} className="space-y-5 max-w-4xl mx-auto">
+                    <div className="flex justify-between items-center border-b border-emerald-800 pb-3">
+                      <h3 className="text-lg font-black text-amber-300">
+                        {jogoEditandoId ? '✏️ Editar Partida Existente' : '➕ Cadastrar Nova Partida'}
+                      </h3>
+                      {jogoEditandoId && (
+                        <button type="button" onClick={resetForm} className="text-xs bg-red-500/20 text-red-300 border border-red-500/40 px-2.5 py-1 rounded-lg">
+                          Cancelar Edição
+                        </button>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold uppercase text-emerald-400 mb-1">📅 Data do Jogo:</label>
+                      <input 
+                        type="date" 
+                        value={dataJogo} 
+                        onChange={(e) => setDataJogo(e.target.value)} 
+                        className="bg-[#02130e] border border-emerald-700 text-white p-2 rounded-lg font-bold text-xs" 
+                        required 
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="bg-[#02130e] p-3 rounded-xl border border-red-900/60 space-y-3">
+                        <p className="font-extrabold text-red-400 text-center uppercase tracking-wide text-xs">Time Vermelho</p>
+                        <div>
+                          <label className="block text-[11px] font-bold text-emerald-400 mb-1">🧤 Goleiro (Time Vermelho):</label>
+                          <select 
+                            value={goleiroA} 
+                            onChange={(e) => setGoleiroA(e.target.value)} 
+                            className="bg-emerald-950 text-white font-bold text-xs p-1.5 rounded-lg border border-emerald-700 w-full"
+                          >
+                            {GOLEIROS_OPCOES.map(g => <option key={g} value={g}>{g}</option>)}
+                          </select>
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-bold text-emerald-400 mb-1.5">⭐ Jogadores Titulares:</label>
+                          <div className="flex flex-wrap gap-1 max-h-40 overflow-y-auto p-1.5 bg-emerald-950/60 rounded-lg border border-emerald-800">
+                            {ASSOCIADOS_OPCOES.map(nome => (
+                              <button 
+                                type="button" 
+                                key={nome} 
+                                onClick={() => toggleJogador('A', nome)} 
+                                className={`text-[10px] px-2 py-0.5 rounded-full border transition-all ${jogadoresA.includes(nome) ? 'bg-red-600 text-white font-bold border-red-500' : 'bg-[#02130e] text-emerald-200 border-emerald-800'}`}
+                              >
+                                {nome}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-bold text-amber-400 mb-1.5">🔄 Substitutos:</label>
+                          <div className="flex flex-wrap gap-1 max-h-32 overflow-y-auto p-1.5 bg-emerald-950/60 rounded-lg border border-emerald-800">
+                            {ASSOCIADOS_OPCOES.map(nome => (
+                              <button 
+                                type="button" 
+                                key={nome} 
+                                onClick={() => toggleSubstituto('A', nome)} 
+                                className={`text-[10px] px-2 py-0.5 rounded-full border transition-all ${substitutosA.includes(nome) ? 'bg-amber-400 text-slate-950 font-bold border-amber-300' : 'bg-[#02130e] text-emerald-200/60 border-emerald-800'}`}
+                              >
+                                {nome}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="bg-[#02130e] p-3 rounded-xl border border-slate-700 space-y-3">
+                        <p className="font-extrabold text-slate-100 text-center uppercase tracking-wide text-xs">Time Branco</p>
+                        <div>
+                          <label className="block text-[11px] font-bold text-emerald-400 mb-1">🧤 Goleiro (Time Branco):</label>
+                          <select 
+                            value={goleiroB} 
+                            onChange={(e) => setGoleiroB(e.target.value)} 
+                            className="bg-emerald-950 text-white font-bold text-xs p-1.5 rounded-lg border border-emerald-700 w-full"
+                          >
+                            {GOLEIROS_OPCOES.map(g => <option key={g} value={g}>{g}</option>)}
+                          </select>
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-bold text-emerald-400 mb-1.5">⭐ Jogadores Titulares:</label>
+                          <div className="flex flex-wrap gap-1 max-h-40 overflow-y-auto p-1.5 bg-emerald-950/60 rounded-lg border border-emerald-800">
+                            {ASSOCIADOS_OPCOES.map(nome => (
+                              <button 
+                                type="button" 
+                                key={nome} 
+                                onClick={() => toggleJogador('B', nome)} 
+                                className={`text-[10px] px-2 py-0.5 rounded-full border transition-all ${jogadoresB.includes(nome) ? 'bg-slate-200 text-slate-950 font-bold border-white' : 'bg-[#02130e] text-emerald-200 border-emerald-800'}`}
+                              >
+                                {nome}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-bold text-amber-400 mb-1.5">🔄 Substitutos:</label>
+                          <div className="flex flex-wrap gap-1 max-h-32 overflow-y-auto p-1.5 bg-emerald-950/60 rounded-lg border border-emerald-800">
+                            {ASSOCIADOS_OPCOES.map(nome => (
+                              <button 
+                                type="button" 
+                                key={nome} 
+                                onClick={() => toggleSubstituto('B', nome)} 
+                                className={`text-[10px] px-2 py-0.5 rounded-full border transition-all ${substitutosB.includes(nome) ? 'bg-amber-400 text-slate-950 font-bold border-amber-300' : 'bg-[#02130e] text-emerald-200/60 border-emerald-800'}`}
+                              >
+                                {nome}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="bg-[#02130e] p-3 rounded-xl border border-emerald-700 space-y-2">
+                      <p className="font-extrabold text-amber-300 text-center uppercase tracking-wide text-xs">⚽ Lançamento de Gols Marcados (Incluindo Goleiros)</p>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div>
+                          <p className="text-[11px] font-bold text-red-400 mb-1.5">Atletas do Time Vermelho:</p>
+                          <div className="space-y-1 max-h-44 overflow-y-auto">
+                            {listaGolsTimeA.map(nome => (
+                              <div key={nome} className="flex justify-between items-center bg-emerald-950/80 p-1.5 rounded-lg text-xs">
+                                <span className={`font-bold text-[11px] ${nome === goleiroA ? 'text-amber-300' : 'text-white'}`}>
+                                  {nome === goleiroA ? `🧤 ${nome}` : nome}
+                                </span>
+                                <div className="flex items-center gap-1.5">
+                                  <button type="button" onClick={() => handleGolsJogador(nome, -1)} className="bg-[#010a07] text-white font-black w-5 h-5 rounded flex items-center justify-center text-xs">-</button>
+                                  <span className="font-black text-amber-300 w-3 text-center text-xs">{golsDetalhados[nome] || 0}</span>
+                                  <button type="button" onClick={() => handleGolsJogador(nome, 1)} className="bg-emerald-500 text-slate-950 font-black w-5 h-5 rounded flex items-center justify-center text-xs">+</button>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div>
+                          <p className="text-[11px] font-bold text-slate-200 mb-1.5">Atletas do Time Branco:</p>
+                          <div className="space-y-1 max-h-44 overflow-y-auto">
+                            {listaGolsTimeB.map(nome => (
+                              <div key={nome} className="flex justify-between items-center bg-emerald-950/80 p-1.5 rounded-lg text-xs">
+                                <span className={`font-bold text-[11px] ${nome === goleiroB ? 'text-amber-300' : 'text-white'}`}>
+                                  {nome === goleiroB ? `🧤 ${nome}` : nome}
+                                </span>
+                                <div className="flex items-center gap-1.5">
+                                  <button type="button" onClick={() => handleGolsJogador(nome, -1)} className="bg-[#010a07] text-white font-black w-5 h-5 rounded flex items-center justify-center text-xs">-</button>
+                                  <span className="font-black text-amber-300 w-3 text-center text-xs">{golsDetalhados[nome] || 0}</span>
+                                  <button type="button" onClick={() => handleGolsJogador(nome, 1)} className="bg-emerald-500 text-slate-950 font-black w-5 h-5 rounded flex items-center justify-center text-xs">+</button>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex justify-end gap-2 pt-3 border-t border-emerald-800">
+                      <button type="submit" className="bg-emerald-500 text-slate-950 font-black px-5 py-2.5 rounded-xl shadow-lg hover:bg-emerald-400 transition-all text-xs">
+                        💾 Salvar Súmula
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                {subAbaAdmin === 'post' && (
+                  <div>
+                    <div className="mb-5 border-b border-emerald-900/70 pb-3">
+                      <h2 className="text-xl font-black text-pink-300 flex items-center gap-2">
+                        📸 Gerador Oficial de Post • Instagram (1080×1350)
+                      </h2>
+                      <p className="text-emerald-200/70 text-xs mt-0.5">
+                        Anexe a foto do sábado, centralize no molde moderno da Arena Sinprovenfs, adicione os patrocinadores e baixe pronto para postar.
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                      {/* Painel de Controles (Esquerda) */}
+                      <div className="lg:col-span-5 bg-[#02130e] p-4 rounded-2xl border border-emerald-800 space-y-4">
+                        <div>
+                          <label className="block text-xs font-black uppercase text-pink-300 mb-1.5">
+                            1. Foto Principal do Sábado:
+                          </label>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={handleUploadFotoPost}
+                            className="block w-full text-xs text-emerald-100 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-black file:bg-pink-600 file:text-white hover:file:bg-pink-500 cursor-pointer bg-emerald-950/80 rounded-xl border border-emerald-800 p-1.5"
+                          />
+                        </div>
+
+                        {fotoPostImg && (
+                          <div className="bg-emerald-950/60 p-3 rounded-xl border border-emerald-800 space-y-2.5">
+                            <div className="flex justify-between items-center">
+                              <span className="text-[11px] font-bold text-amber-300 uppercase">🎯 Enquadramento e Centralização</span>
+                              <button
+                                type="button"
+                                onClick={() => { setZoomFoto(1); setOffsetX(0); setOffsetY(0); }}
+                                className="text-[10px] bg-emerald-800 text-emerald-100 px-2 py-0.5 rounded hover:bg-emerald-700"
+                              >
+                                Resetar
+                              </button>
+                            </div>
+
+                            <div>
+                              <div className="flex justify-between text-[11px] text-emerald-200 mb-0.5">
+                                <span>Zoom da Foto</span>
+                                <span>{Math.round(zoomFoto * 100)}%</span>
+                              </div>
+                              <input
+                                type="range"
+                                min="0.8"
+                                max="2.2"
+                                step="0.02"
+                                value={zoomFoto}
+                                onChange={(e) => setZoomFoto(parseFloat(e.target.value))}
+                                className="w-full accent-amber-400"
+                              />
+                            </div>
+
+                            <div>
+                              <div className="flex justify-between text-[11px] text-emerald-200 mb-0.5">
+                                <span>Mover Horizontal (Esquerda / Direita)</span>
+                                <span>{offsetX}px</span>
+                              </div>
+                              <input
+                                type="range"
+                                min="-400"
+                                max="400"
+                                step="5"
+                                value={offsetX}
+                                onChange={(e) => setOffsetX(parseInt(e.target.value, 10))}
+                                className="w-full accent-emerald-400"
+                              />
+                            </div>
+
+                            <div>
+                              <div className="flex justify-between text-[11px] text-emerald-200 mb-0.5">
+                                <span>Mover Vertical (Cima / Baixo)</span>
+                                <span>{offsetY}px</span>
+                              </div>
+                              <input
+                                type="range"
+                                min="-400"
+                                max="400"
+                                step="5"
+                                value={offsetY}
+                                onChange={(e) => setOffsetY(parseInt(e.target.value, 10))}
+                                className="w-full accent-emerald-400"
+                              />
+                            </div>
+                          </div>
+                        )}
+
+                        <div className="space-y-2.5">
+                          <label className="block text-xs font-black uppercase text-amber-300">
+                            2. Textos e Dizeres da Arte:
+                          </label>
+
+                          <div>
+                            <span className="block text-[11px] text-emerald-300 mb-1">Título Principal:</span>
+                            <input
+                              type="text"
+                              value={tituloPost}
+                              onChange={(e) => setTituloPost(e.target.value)}
+                              className="w-full bg-emerald-950 border border-emerald-700 text-white text-xs font-bold p-2 rounded-lg focus:outline-none"
+                            />
+                          </div>
+
+                          <div>
+                            <span className="block text-[11px] text-emerald-300 mb-1">Dizer Criativo (Frase de Destaque):</span>
+                            <input
+                              type="text"
+                              value={subtituloPost}
+                              onChange={(e) => setSubtituloPost(e.target.value)}
+                              className="w-full bg-emerald-950 border border-emerald-700 text-white text-xs p-2 rounded-lg focus:outline-none"
+                            />
+                            <div className="flex flex-wrap gap-1 mt-1.5">
+                              {FRASES_PRONTAS.map((frase) => (
+                                <button
+                                  key={frase}
+                                  type="button"
+                                  onClick={() => setSubtituloPost(frase)}
+                                  className="text-[10px] bg-emerald-900/70 hover:bg-emerald-700 text-emerald-200 px-2 py-0.5 rounded-full border border-emerald-700/60 transition-colors"
+                                >
+                                  {frase}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+
+                          <div>
+                            <span className="block text-[11px] text-emerald-300 mb-1">Selo de Data / Rodada:</span>
+                            <input
+                              type="text"
+                              value={dataPostTexto}
+                              onChange={(e) => setDataPostTexto(e.target.value)}
+                              className="w-full bg-emerald-950 border border-emerald-700 text-white text-xs p-2 rounded-lg focus:outline-none"
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <div className="flex justify-between items-center mb-1.5">
+                            <label className="block text-xs font-black uppercase text-emerald-300">
+                              3. Logos dos Patrocinadores (até 6):
+                            </label>
+                            {patrocinadoresImgs.length > 0 && (
+                              <button
+                                type="button"
+                                onClick={limparPatrocinadores}
+                                className="text-[10px] text-red-300 hover:text-red-200 underline"
+                              >
+                                Limpar logos ({patrocinadoresImgs.length})
+                              </button>
+                            )}
+                          </div>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            multiple
+                            onChange={handleUploadPatrocinadores}
+                            className="block w-full text-xs text-emerald-100 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-black file:bg-emerald-600 file:text-white hover:file:bg-emerald-500 cursor-pointer bg-emerald-950/80 rounded-xl border border-emerald-800 p-1.5"
+                          />
+                          <p className="text-[10px] text-emerald-200/60 mt-1">
+                            Você pode selecionar várias imagens de logos de uma vez. Elas serão alinhadas automaticamente na barra inferior.
+                          </p>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={handleBaixarPost}
+                          className="w-full bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black py-3 px-4 rounded-xl shadow-xl transition-all text-sm flex items-center justify-center gap-2"
+                        >
+                          ⬇️ Baixar Imagem Pronta (Instagram)
+                        </button>
+                      </div>
+
+                      {/* Pré-visualização ao Vivo (Direita) */}
+                      <div className="lg:col-span-7 flex flex-col items-center bg-[#02130e] p-4 rounded-2xl border border-emerald-800">
+                        <span className="text-[11px] font-bold uppercase text-emerald-400 mb-2 tracking-wider">
+                          Pré-visualização em Alta Resolução (1080 × 1350 px)
+                        </span>
+                        <div className="w-full max-w-[440px] rounded-2xl overflow-hidden shadow-2xl border-2 border-emerald-700/80">
+                          <canvas
+                            ref={canvasRef}
+                            width={1080}
+                            height={1350}
+                            className="w-full h-auto block"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
             )}
           </div>
         )}
