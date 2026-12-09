@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend } from 'recharts';
 import { db } from './firebase';
 import { collection, onSnapshot, doc, setDoc, deleteDoc } from 'firebase/firestore';
@@ -11,7 +11,7 @@ export const ASSOCIADOS_OPCOES = [
   "Guga", "Gusta", "Gutto", "Harley", "I. Galvão", "Jandir", "Jefinho", "Juracy", 
   "Kiko", "Lucas", "M. Galvão", "M. Yuri", "Marcola", "Marcelinho", "Michel", "Minuano", 
   "Miskinis", "Morais", "Murilo", "Nando", "Oliveira", "Otaner", "PH", "PJ", 
-  "R. Mateus", "Rafa", "Rafael Santana", "Rapha Diniz", "Raul", "Reinaldo", "Remi", 
+  "R. Mateus", "Rafa", "Rafael Santana", "Rapha Diniz", "Raul", "Reinaldo", 
   "Ricardo", "Robério", "Rodrigo", "Talisca", "Vanderson", "Vini HC", "Vitinho", "Xinha", "Zé Paulo"
 ];
 
@@ -22,7 +22,7 @@ const dadosMangabeiraBase = [
   { nome: "Ballet", pontos: 55 }, { nome: "Robério", pontos: 54 }, { nome: "Lucas", pontos: 51 },
   { nome: "Talisca", pontos: 51 }, { nome: "Rafa", pontos: 50 }, { nome: "Ricardo", pontos: 47 },
   { nome: "Raul", pontos: 47 }, { nome: "Canário", pontos: 46 }, { nome: "Reinaldo", pontos: 46 },
-  { nome: "Remi", pontos: 45 }, { nome: "Minuano", pontos: 45 }, { nome: "Rafael Santana", pontos: 44 },
+  { nome: "Minuano", pontos: 45 }, { nome: "Rafael Santana", pontos: 44 },
   { nome: "PJ", pontos: 44 }, { nome: "Albino", pontos: 44 }, { nome: "Amaury", pontos: 43 },
   { nome: "Capela", pontos: 42 }, { nome: "Vini HC", pontos: 41 }, { nome: "M. Yuri", pontos: 40 },
   { nome: "Oliveira", pontos: 40 }, { nome: "Rapha Diniz", pontos: 40 }, { nome: "I. Galvão", pontos: 38 },
@@ -40,7 +40,7 @@ const dadosMangabeiraBase = [
 ];
 
 const dadosBrocadorBase = [
-  { nome: "Remi", gols: 50 }, { nome: "Rodrigo", gols: 45 }, { nome: "Raul", gols: 44 },
+  { nome: "Rodrigo", gols: 45 }, { nome: "Raul", gols: 44 },
   { nome: "Rafa", gols: 36 }, { nome: "Lucas", gols: 29 }, { nome: "Ricardo", gols: 29 },
   { nome: "Jandir", gols: 25 }, { nome: "M. Yuri", gols: 23 }, { nome: "Gutto", gols: 22 },
   { nome: "Murilo", gols: 19 }, { nome: "Nando", gols: 18 }, { nome: "Adriano", gols: 15 },
@@ -118,6 +118,14 @@ const historicoCampeoes = [
   }
 ];
 
+const FRASES_PRONTAS = [
+  "Donos do campo, senhores da resenha!",
+  "Respeita quem mandou no baba hoje!",
+  "Futebol arte, raça e resenha garantida!",
+  "Mais um sábado histórico na Arena!",
+  "Vitória gigante dentro das quatro linhas!"
+];
+
 export default function App() {
   const [aba, setAba] = useState('geral');
   const [historico, setHistorico] = useState([]);
@@ -162,7 +170,7 @@ export default function App() {
   const [autenticado, setAutenticado] = useState(false);
 
   const [jogoEditandoId, setJogoEditandoId] = useState(null);
-  const [dataJogo, setDataJogo] = useState('2026-10-25');
+  const [dataJogo, setDataJogo] = useState('2026-12-07');
   const [goleiroA, setGoleiroA] = useState(GOLEIROS_OPCOES[0]);
   const [goleiroB, setGoleiroB] = useState(GOLEIROS_OPCOES[1]);
   const [jogadoresA, setJogadoresA] = useState([]);
@@ -172,6 +180,356 @@ export default function App() {
   const [golsA, setGolsA] = useState(0);
   const [golsB, setGolsB] = useState(0);
   const [golsDetalhados, setGolsDetalhados] = useState({});
+
+  // Estados do Gerador de Post (Instagram 1080x1350)
+  const canvasRef = useRef(null);
+  const [fotoPostImg, setFotoPostImg] = useState(null);
+  const [logoArenaImg, setLogoArenaImg] = useState(null);
+  const [patrocinadoresImgs, setPatrocinadoresImgs] = useState([]);
+  const [tituloPost, setTituloPost] = useState('REIS DO SÁBADO');
+  const [subtituloPost, setSubtituloPost] = useState('Donos do campo, senhores da resenha!');
+  const [dataPostTexto, setDataPostTexto] = useState('EDIÇÃO DE SÁBADO • 2026');
+  const [zoomFoto, setZoomFoto] = useState(1);
+  const [offsetX, setOffsetX] = useState(0);
+  const [offsetY, setOffsetY] = useState(0);
+
+  useEffect(() => {
+    const imgLogo = new Image();
+    imgLogo.src = '/logo.png';
+    imgLogo.onload = () => setLogoArenaImg(imgLogo);
+  }, []);
+
+  const handleUploadFotoPost = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        setFotoPostImg(img);
+        setZoomFoto(1);
+        setOffsetX(0);
+        setOffsetY(0);
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleUploadPatrocinadores = (e) => {
+    const files = Array.from(e.target.files || []).slice(0, 6);
+    if (files.length === 0) return;
+
+    Promise.all(
+      files.map(
+        (file) =>
+          new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+              const img = new Image();
+              img.onload = () => resolve(img);
+              img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+          })
+      )
+    ).then((loadedImgs) => {
+      setPatrocinadoresImgs((prev) => [...prev, ...loadedImgs].slice(0, 6));
+    });
+  };
+
+  const limparPatrocinadores = () => setPatrocinadoresImgs([]);
+
+  useEffect(() => {
+    if (aba !== 'post') return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const W = 1080;
+    const H = 1350;
+
+    ctx.clearRect(0, 0, W, H);
+
+    // 1. Fundo moderno (Verde-esmeralda profundo + iluminação radial + textura diagonal)
+    const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+    bgGrad.addColorStop(0, '#032218');
+    bgGrad.addColorStop(0.5, '#01120c');
+    bgGrad.addColorStop(1, '#120808');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Brilho radial superior
+    const glowTop = ctx.createRadialGradient(W / 2, 120, 40, W / 2, 120, 620);
+    glowTop.addColorStop(0, 'rgba(16, 185, 129, 0.25)');
+    glowTop.addColorStop(1, 'rgba(16, 185, 129, 0)');
+    ctx.fillStyle = glowTop;
+    ctx.fillRect(0, 0, W, H);
+
+    // Linhas diagonais sutis no fundo (estilo broadcast esportivo)
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+    ctx.lineWidth = 18;
+    for (let i = -H; i < W + H; i += 65) {
+      ctx.beginPath();
+      ctx.moveTo(i, 0);
+      ctx.lineTo(i - 350, H);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Faixa lateral decorativa esquerda (Verde / Branco / Vermelho)
+    ctx.fillStyle = '#059669';
+    ctx.fillRect(0, 0, 14, H * 0.34);
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(0, H * 0.34, 14, H * 0.33);
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(0, H * 0.67, 14, H * 0.33);
+
+    // 2. Cabeçalho Superior (Logo + Selo Oficial Arena Sinprovenfs)
+    const headerY = 42;
+    if (logoArenaImg) {
+      ctx.save();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.roundRect(56, headerY, 108, 108, 22);
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#fbbf24';
+      ctx.stroke();
+      ctx.drawImage(logoArenaImg, 64, headerY + 8, 92, 92);
+      ctx.restore();
+    }
+
+    const textStartX = logoArenaImg ? 186 : 60;
+    ctx.fillStyle = '#34d399';
+    ctx.font = '800 22px system-ui, -apple-system, sans-serif';
+    ctx.fillText('LIGA OFICIAL DE FUTEBOL • FEIRA DE SANTANA', textStartX, headerY + 34);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 44px system-ui, -apple-system, sans-serif';
+    ctx.fillText('ARENA SINPROVENFS', textStartX, headerY + 82);
+
+    // Badge de data à direita no cabeçalho
+    ctx.save();
+    const badgeW = 310;
+    const badgeH = 44;
+    const badgeX = W - badgeW - 56;
+    const badgeY = headerY + 32;
+    ctx.fillStyle = 'rgba(251, 191, 36, 0.14)';
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(badgeX, badgeY, badgeW, badgeH, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#fcd34d';
+    ctx.font = '800 20px system-ui, -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(dataPostTexto.toUpperCase(), badgeX + badgeW / 2, badgeY + 29);
+    ctx.restore();
+
+    // 3. Quadro Central da Foto (Moldura Retangular Chanfrada Moderna)
+    const frameX = 56;
+    const frameY = 178;
+    const frameW = W - 112; // 968px
+    const frameH = 720;
+
+    // Sombra externa da moldura
+    ctx.save();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+    ctx.shadowBlur = 35;
+    ctx.shadowOffsetY = 16;
+    ctx.fillStyle = '#041f16';
+    ctx.beginPath();
+    ctx.roundRect(frameX, frameY, frameW, frameH, 28);
+    ctx.fill();
+    ctx.restore();
+
+    // Recorte e desenho da foto centralizada
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(frameX, frameY, frameW, frameH, 28);
+    ctx.clip();
+
+    if (fotoPostImg) {
+      const scaleBase = Math.max(frameW / fotoPostImg.width, frameH / fotoPostImg.height);
+      const finalScale = scaleBase * zoomFoto;
+      const drawW = fotoPostImg.width * finalScale;
+      const drawH = fotoPostImg.height * finalScale;
+      const drawX = frameX + (frameW - drawW) / 2 + offsetX;
+      const drawY = frameY + (frameH - drawH) / 2 + offsetY;
+
+      ctx.drawImage(fotoPostImg, drawX, drawY, drawW, drawH);
+
+      // Vinheta sutil na base da foto para destacar o banner do título
+      const imgVignette = ctx.createLinearGradient(0, frameY + frameH - 180, 0, frameY + frameH);
+      imgVignette.addColorStop(0, 'rgba(2, 19, 14, 0)');
+      imgVignette.addColorStop(1, 'rgba(2, 19, 14, 0.85)');
+      ctx.fillStyle = imgVignette;
+      ctx.fillRect(frameX, frameY + frameH - 180, frameW, 180);
+    } else {
+      // Placeholder elegante enquanto nenhuma foto é carregada
+      ctx.fillStyle = '#05291e';
+      ctx.fillRect(frameX, frameY, frameW, frameH);
+      ctx.strokeStyle = 'rgba(52, 211, 153, 0.35)';
+      ctx.setLineDash([14, 10]);
+      ctx.lineWidth = 4;
+      ctx.strokeRect(frameX + 36, frameY + 36, frameW - 72, frameH - 72);
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = '#6ee7b7';
+      ctx.font = '800 32px system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('📸 ANEXE A FOTO DO SÁBADO AO LADO', W / 2, frameY + frameH / 2 - 10);
+      ctx.fillStyle = '#a7f3d0';
+      ctx.font = '500 22px system-ui, -apple-system, sans-serif';
+      ctx.fillText('A foto será centralizada automaticamente nesta moldura', W / 2, frameY + frameH / 2 + 34);
+    }
+    ctx.restore();
+
+    // Borda dupla moderna (Dourado + Verde) ao redor da foto
+    ctx.save();
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.roundRect(frameX, frameY, frameW, frameH, 28);
+    ctx.stroke();
+    ctx.restore();
+
+    // 4. Faixa de Título Principal ("REIS DO SÁBADO" + Dizer Criativo)
+    const bannerY = 858;
+    const bannerH = 198;
+
+    // Cartão flutuante central sobrepondo levemente a base da foto
+    ctx.save();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.7)';
+    ctx.shadowBlur = 24;
+    ctx.shadowOffsetY = 10;
+
+    const bannerGrad = ctx.createLinearGradient(86, bannerY, W - 86, bannerY + bannerH);
+    bannerGrad.addColorStop(0, '#064e3b');
+    bannerGrad.addColorStop(0.5, '#022c22');
+    bannerGrad.addColorStop(1, '#7f1d1d');
+    ctx.fillStyle = bannerGrad;
+    ctx.beginPath();
+    ctx.roundRect(86, bannerY, W - 172, bannerH, 22);
+    ctx.fill();
+
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#fbbf24';
+    ctx.stroke();
+    ctx.restore();
+
+    // Tag superior do banner ("DESTAQUE DA RODADA")
+    ctx.save();
+    const tagW = 280;
+    const tagH = 34;
+    const tagX = W / 2 - tagW / 2;
+    const tagY = bannerY - 17;
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath();
+    ctx.roundRect(tagX, tagY, tagW, tagH, 17);
+    ctx.fill();
+
+    ctx.fillStyle = '#02130e';
+    ctx.font = '900 18px system-ui, -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('👑 DESTAQUES DA ARENA', W / 2, tagY + 23);
+    ctx.restore();
+
+    // Título Principal: REIS DO SÁBADO
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 72px system-ui, -apple-system, sans-serif';
+    ctx.shadowColor = 'rgba(0,0,0,0.5)';
+    ctx.shadowBlur = 10;
+    ctx.fillText((tituloPost || 'REIS DO SÁBADO').toUpperCase(), W / 2, bannerY + 94);
+
+    // Linha divisória dourada
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(220, bannerY + 118);
+    ctx.lineTo(W - 220, bannerY + 118);
+    ctx.stroke();
+
+    // Frase / Dizer criativo
+    ctx.fillStyle = '#fde68a';
+    ctx.font = '700 28px system-ui, -apple-system, sans-serif';
+    ctx.fillText(`“${subtituloPost || 'Donos do campo, senhores da resenha!'}”`, W / 2, bannerY + 162);
+    ctx.restore();
+
+    // 5. Área Dedicada aos Patrocinadores (Rodapé limpo e organizado)
+    const sponsorAreaY = 1086;
+    const sponsorAreaH = 216;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+    ctx.beginPath();
+    ctx.roundRect(56, sponsorAreaY, W - 112, sponsorAreaH, 22);
+    ctx.fill();
+
+    ctx.strokeStyle = '#10b981';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // Título da área de patrocinadores
+    ctx.fillStyle = '#064e3b';
+    ctx.font = '900 18px system-ui, -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('PATROCINADORES OFICIAIS • ARENA SINPROVENFS', W / 2, sponsorAreaY + 32);
+
+    if (patrocinadoresImgs.length > 0) {
+      const count = patrocinadoresImgs.length;
+      const innerW = W - 160;
+      const slotW = innerW / count;
+      const maxLogoH = 128;
+      const maxLogoW = slotW - 24;
+
+      patrocinadoresImgs.forEach((img, index) => {
+        const ratio = Math.min(maxLogoW / img.width, maxLogoH / img.height);
+        const w = img.width * ratio;
+        const h = img.height * ratio;
+        const x = 80 + slotW * index + (slotW - w) / 2;
+        const y = sponsorAreaY + 52 + (maxLogoH - h) / 2;
+        ctx.drawImage(img, x, y, w, h);
+      });
+    } else {
+      // Slots visuais indicando o espaço dos patrocinadores
+      const slots = 5;
+      const innerW = W - 160;
+      const slotW = innerW / slots;
+      for (let i = 0; i < slots; i++) {
+        const sx = 80 + slotW * i + 10;
+        const sw = slotW - 20;
+        const sy = sponsorAreaY + 56;
+        const sh = 124;
+
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.setLineDash([6, 6]);
+        ctx.lineWidth = 2;
+        ctx.strokeRect(sx, sy, sw, sh);
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#64748b';
+        ctx.font = '700 16px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`LOGO ${i + 1}`, sx + sw / 2, sy + sh / 2 + 6);
+      }
+    }
+    ctx.restore();
+  }, [aba, fotoPostImg, logoArenaImg, patrocinadoresImgs, tituloPost, subtituloPost, dataPostTexto, zoomFoto, offsetX, offsetY]);
+
+  const handleBaixarPost = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const link = document.createElement('a');
+    link.download = `reis-do-sabado-arena-sinprovenfs.png`;
+    link.href = canvas.toDataURL('image/png', 1.0);
+    link.click();
+  };
 
   useEffect(() => {
     const listaTimeA = Array.from(new Set([goleiroA, ...jogadoresA, ...(substitutosA || []), `⚠️ Gol Contra (Time Vermelho)`]));
@@ -194,6 +552,8 @@ export default function App() {
 
   const resetForm = () => {
     setJogoEditandoId(null);
+    setGoleiroA(GOLEIROS_OPCOES[0]);
+    setGoleiroB(GOLEIROS_OPCOES[1]);
     setJogadoresA([]);
     setJogadoresB([]);
     setSubstitutosA([]);
@@ -312,8 +672,8 @@ export default function App() {
       timeB: `Time Branco`,
       golsA: Number(golsA),
       golsB: Number(golsB),
-      goleiroA,
-      goleiroB,
+      goleiroA: goleiroA === "Convidado" ? "Gol. Convidado" : goleiroA,
+      goleiroB: goleiroB === "Convidado" ? "Gol. Convidado" : goleiroB,
       jogadoresA,
       jogadoresB,
       substitutosA,
@@ -470,6 +830,12 @@ export default function App() {
               🏆 Histórico
             </button>
             <button 
+              onClick={() => setAba('post')}
+              className={`px-3 py-1.5 rounded-lg transition-all ${aba === 'post' ? 'bg-pink-600 text-white shadow-md font-black' : 'bg-emerald-900/80 text-pink-300 hover:text-white border border-pink-500/40'}`}
+            >
+              📸 Gerador de Post
+            </button>
+            <button 
               onClick={() => { resetForm(); setAba('cadastrar'); }}
               className={`px-3 py-1.5 rounded-lg transition-all ${aba === 'cadastrar' ? 'bg-amber-400 text-slate-950 shadow-md font-black' : 'bg-emerald-900/80 text-amber-300 hover:text-white border border-amber-500/40'}`}
             >
@@ -612,6 +978,10 @@ export default function App() {
 
                   const getGols = (jogadorObj) => {
                     if (!jogadorObj || !j.golsMarcados) return 0;
+                    if (jogadorObj.tipo === 'goleiro' && jogadorObj.nome === 'Gol. Convidado') {
+                      const itemGol = j.golsMarcados.find(g => g.jogador === 'Gol. Convidado');
+                      return itemGol ? itemGol.quantidade : 0;
+                    }
                     const item = j.golsMarcados.find(g => g.jogador === jogadorObj.nome);
                     return item ? item.quantidade : 0;
                   };
@@ -877,6 +1247,197 @@ export default function App() {
                   </div>
                 </div>
               ))}
+            </div>
+          </div>
+        )}
+
+        {aba === 'post' && (
+          <div className="bg-emerald-950/60 p-4 sm:p-6 rounded-2xl border border-emerald-900/80 max-w-6xl mx-auto">
+            <div className="mb-5 border-b border-emerald-900/70 pb-3">
+              <h2 className="text-xl font-black text-pink-300 flex items-center gap-2">
+                📸 Gerador Oficial de Post • Instagram (1080×1350)
+              </h2>
+              <p className="text-emerald-200/70 text-xs mt-0.5">
+                Anexe a foto do sábado, centralize no molde moderno da Arena Sinprovenfs, adicione os patrocinadores e baixe pronto para postar.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              {/* Painel de Controles (Esquerda) */}
+              <div className="lg:col-span-5 bg-[#02130e] p-4 rounded-2xl border border-emerald-800 space-y-4">
+                <div>
+                  <label className="block text-xs font-black uppercase text-pink-300 mb-1.5">
+                    1. Foto Principal do Sábado:
+                  </label>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleUploadFotoPost}
+                    className="block w-full text-xs text-emerald-100 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-black file:bg-pink-600 file:text-white hover:file:bg-pink-500 cursor-pointer bg-emerald-950/80 rounded-xl border border-emerald-800 p-1.5"
+                  />
+                </div>
+
+                {fotoPostImg && (
+                  <div className="bg-emerald-950/60 p-3 rounded-xl border border-emerald-800 space-y-2.5">
+                    <div className="flex justify-between items-center">
+                      <span className="text-[11px] font-bold text-amber-300 uppercase">🎯 Enquadramento e Centralização</span>
+                      <button
+                        type="button"
+                        onClick={() => { setZoomFoto(1); setOffsetX(0); setOffsetY(0); }}
+                        className="text-[10px] bg-emerald-800 text-emerald-100 px-2 py-0.5 rounded hover:bg-emerald-700"
+                      >
+                        Resetar
+                      </button>
+                    </div>
+
+                    <div>
+                      <div className="flex justify-between text-[11px] text-emerald-200 mb-0.5">
+                        <span>Zoom da Foto</span>
+                        <span>{Math.round(zoomFoto * 100)}%</span>
+                      </div>
+                      <input
+                        type="range"
+                        min="0.8"
+                        max="2.2"
+                        step="0.02"
+                        value={zoomFoto}
+                        onChange={(e) => setZoomFoto(parseFloat(e.target.value))}
+                        className="w-full accent-amber-400"
+                      />
+                    </div>
+
+                    <div>
+                      <div className="flex justify-between text-[11px] text-emerald-200 mb-0.5">
+                        <span>Mover Horizontal (Esquerda / Direita)</span>
+                        <span>{offsetX}px</span>
+                      </div>
+                      <input
+                        type="range"
+                        min="-400"
+                        max="400"
+                        step="5"
+                        value={offsetX}
+                        onChange={(e) => setOffsetX(parseInt(e.target.value, 10))}
+                        className="w-full accent-emerald-400"
+                      />
+                    </div>
+
+                    <div>
+                      <div className="flex justify-between text-[11px] text-emerald-200 mb-0.5">
+                        <span>Mover Vertical (Cima / Baixo)</span>
+                        <span>{offsetY}px</span>
+                      </div>
+                      <input
+                        type="range"
+                        min="-400"
+                        max="400"
+                        step="5"
+                        value={offsetY}
+                        onChange={(e) => setOffsetY(parseInt(e.target.value, 10))}
+                        className="w-full accent-emerald-400"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div className="space-y-2.5">
+                  <label className="block text-xs font-black uppercase text-amber-300">
+                    2. Textos e Dizeres da Arte:
+                  </label>
+
+                  <div>
+                    <span className="block text-[11px] text-emerald-300 mb-1">Título Principal:</span>
+                    <input
+                      type="text"
+                      value={tituloPost}
+                      onChange={(e) => setTituloPost(e.target.value)}
+                      className="w-full bg-emerald-950 border border-emerald-700 text-white text-xs font-bold p-2 rounded-lg focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <span className="block text-[11px] text-emerald-300 mb-1">Dizer Criativo (Frase de Destaque):</span>
+                    <input
+                      type="text"
+                      value={subtituloPost}
+                      onChange={(e) => setSubtituloPost(e.target.value)}
+                      className="w-full bg-emerald-950 border border-emerald-700 text-white text-xs p-2 rounded-lg focus:outline-none"
+                    />
+                    <div className="flex flex-wrap gap-1 mt-1.5">
+                      {FRASES_PRONTAS.map((frase) => (
+                        <button
+                          key={frase}
+                          type="button"
+                          onClick={() => setSubtituloPost(frase)}
+                          className="text-[10px] bg-emerald-900/70 hover:bg-emerald-700 text-emerald-200 px-2 py-0.5 rounded-full border border-emerald-700/60 transition-colors"
+                        >
+                          {frase}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <span className="block text-[11px] text-emerald-300 mb-1">Selo de Data / Rodada:</span>
+                    <input
+                      type="text"
+                      value={dataPostTexto}
+                      onChange={(e) => setDataPostTexto(e.target.value)}
+                      className="w-full bg-emerald-950 border border-emerald-700 text-white text-xs p-2 rounded-lg focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex justify-between items-center mb-1.5">
+                    <label className="block text-xs font-black uppercase text-emerald-300">
+                      3. Logos dos Patrocinadores (até 6):
+                    </label>
+                    {patrocinadoresImgs.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={limparPatrocinadores}
+                        className="text-[10px] text-red-300 hover:text-red-200 underline"
+                      >
+                        Limpar logos ({patrocinadoresImgs.length})
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    onChange={handleUploadPatrocinadores}
+                    className="block w-full text-xs text-emerald-100 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-black file:bg-emerald-600 file:text-white hover:file:bg-emerald-500 cursor-pointer bg-emerald-950/80 rounded-xl border border-emerald-800 p-1.5"
+                  />
+                  <p className="text-[10px] text-emerald-200/60 mt-1">
+                    Você pode selecionar várias imagens de logos de uma vez. Elas serão alinhadas automaticamente na barra inferior.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleBaixarPost}
+                  className="w-full bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black py-3 px-4 rounded-xl shadow-xl transition-all text-sm flex items-center justify-center gap-2"
+                >
+                  ⬇️ Baixar Imagem Pronta (Instagram)
+                </button>
+              </div>
+
+              {/* Pré-visualização ao Vivo (Direita) */}
+              <div className="lg:col-span-7 flex flex-col items-center bg-[#02130e] p-4 rounded-2xl border border-emerald-800">
+                <span className="text-[11px] font-bold uppercase text-emerald-400 mb-2 tracking-wider">
+                  Pré-visualização em Alta Resolução (1080 × 1350 px)
+                </span>
+                <div className="w-full max-w-[440px] rounded-2xl overflow-hidden shadow-2xl border-2 border-emerald-700/80">
+                  <canvas
+                    ref={canvasRef}
+                    width={1080}
+                    height={1350}
+                    className="w-full h-auto block"
+                  />
+                </div>
+              </div>
             </div>
           </div>
         )}
