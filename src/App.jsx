@@ -357,7 +357,7 @@ export default function App() {
     });
   };
 
-  // Desenho do Canvas (1080 x 1350 px) com faixa de patrocinadores compacta
+  // Desenho do Canvas (1080 x 1350 px)
   useEffect(() => {
     if (aba !== 'cadastrar' || !autenticado || subAbaAdmin !== 'post') return;
     const canvas = canvasRef.current;
@@ -409,7 +409,7 @@ export default function App() {
     ctx.fillStyle = '#dc2626';
     ctx.fillRect(0, H * 0.67, 14, H * 0.33);
 
-    // 2. Cabeçalho Superior
+    // 2. Cabeçalho Superior (Limpo, sem a frase "LIGA OFICIAL...")
     const headerY = 40;
     if (logoArenaImg) {
       ctx.save();
@@ -425,13 +425,9 @@ export default function App() {
     }
 
     const textStartX = logoArenaImg ? 186 : 60;
-    ctx.fillStyle = isHatTrick ? '#fca5a5' : '#34d399';
-    ctx.font = '800 22px system-ui, -apple-system, sans-serif';
-    ctx.fillText('LIGA OFICIAL DE FUTEBOL • FEIRA DE SANTANA', textStartX, headerY + 34);
-
     ctx.fillStyle = '#ffffff';
     ctx.font = '900 44px system-ui, -apple-system, sans-serif';
-    ctx.fillText('ARENA SINPROVENFS', textStartX, headerY + 82);
+    ctx.fillText('ARENA SINPROVENFS', textStartX, headerY + 68);
 
     ctx.save();
     const badgeW = 310;
