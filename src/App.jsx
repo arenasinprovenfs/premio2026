@@ -371,7 +371,7 @@ export default function App() {
 
     const isHatTrick = tipoArte === 'hattrick';
 
-    // 1. Fundo temático
+    // 1. Fundo temático (sem borda lateral)
     const bgGrad = ctx.createLinearGradient(0, 0, W, H);
     if (isHatTrick) {
       bgGrad.addColorStop(0, '#2b0909');
@@ -402,15 +402,7 @@ export default function App() {
     }
     ctx.restore();
 
-    // Faixa lateral decorativa esquerda (Verde / Branco / Vermelho)
-    ctx.fillStyle = '#059669';
-    ctx.fillRect(0, 0, 14, H * 0.34);
-    ctx.fillStyle = '#f8fafc';
-    ctx.fillRect(0, H * 0.34, 14, H * 0.33);
-    ctx.fillStyle = '#dc2626';
-    ctx.fillRect(0, H * 0.67, 14, H * 0.33);
-
-    // 2. Cabeçalho Superior
+    // 2. Cabeçalho Superior com Selo da Edição ampliado
     const headerY = 40;
     if (logoArenaImg) {
       ctx.save();
@@ -425,35 +417,36 @@ export default function App() {
       ctx.restore();
     }
 
-    const textStartX = logoArenaImg ? 186 : 60;
+    const textStartX = logoArenaImg ? 182 : 56;
     ctx.fillStyle = '#ffffff';
-    ctx.font = '900 44px system-ui, -apple-system, sans-serif';
-    ctx.fillText('ARENA SINPROVENFS', textStartX, headerY + 68);
+    ctx.font = '900 37px system-ui, -apple-system, sans-serif';
+    ctx.fillText('ARENA SINPROVENFS', textStartX, headerY + 66);
 
+    // Selo da Edição ampliado
     ctx.save();
-    const badgeW = 310;
-    const badgeH = 44;
+    const badgeW = 390;
+    const badgeH = 58;
     const badgeX = W - badgeW - 56;
-    const badgeY = headerY + 32;
-    ctx.fillStyle = 'rgba(251, 191, 36, 0.14)';
+    const badgeY = headerY + 25;
+    ctx.fillStyle = 'rgba(251, 191, 36, 0.16)';
     ctx.strokeStyle = '#fbbf24';
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.roundRect(badgeX, badgeY, badgeW, badgeH, 12);
+    ctx.roundRect(badgeX, badgeY, badgeW, badgeH, 14);
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = '#fcd34d';
-    ctx.font = '800 20px system-ui, -apple-system, sans-serif';
+    ctx.font = '900 25px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(dataPostTexto.toUpperCase(), badgeX + badgeW / 2, badgeY + 29);
+    ctx.fillText(dataPostTexto.toUpperCase(), badgeX + badgeW / 2, badgeY + 38);
     ctx.restore();
 
-    // 3. Quadro Central da Foto
+    // 3. Quadro Central da Foto (Ampliado para aproveitar o espaço liberado)
     const frameX = 56;
     const frameY = 174;
     const frameW = W - 112;
-    const frameH = 785;
+    const frameH = 852;
 
     ctx.save();
     ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
@@ -480,11 +473,11 @@ export default function App() {
 
       ctx.drawImage(fotoPostImg, drawX, drawY, drawW, drawH);
 
-      const imgVignette = ctx.createLinearGradient(0, frameY + frameH - 190, 0, frameY + frameH);
+      const imgVignette = ctx.createLinearGradient(0, frameY + frameH - 140, 0, frameY + frameH);
       imgVignette.addColorStop(0, 'rgba(2, 19, 14, 0)');
-      imgVignette.addColorStop(1, 'rgba(2, 19, 14, 0.88)');
+      imgVignette.addColorStop(1, 'rgba(2, 19, 14, 0.85)');
       ctx.fillStyle = imgVignette;
-      ctx.fillRect(frameX, frameY + frameH - 190, frameW, 190);
+      ctx.fillRect(frameX, frameY + frameH - 140, frameW, 140);
     } else {
       ctx.fillStyle = isHatTrick ? '#1f0808' : '#05291e';
       ctx.fillRect(frameX, frameY, frameW, frameH);
@@ -539,16 +532,18 @@ export default function App() {
     ctx.stroke();
     ctx.restore();
 
-    // 4. Faixa de Título Principal
-    const bannerY = 924;
-    const bannerH = 204;
+    // 4. Faixa Compacta de Título (REIS DO SÁBADO / HAT-TRICK bem menor e discreta)
+    const bannerX = 165;
+    const bannerW = W - 330;
+    const bannerH = isHatTrick ? 142 : 122;
+    const bannerY = isHatTrick ? 992 : 1012;
 
     ctx.save();
     ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
-    ctx.shadowBlur = 24;
-    ctx.shadowOffsetY = 10;
+    ctx.shadowBlur = 20;
+    ctx.shadowOffsetY = 8;
 
-    const bannerGrad = ctx.createLinearGradient(86, bannerY, W - 86, bannerY + bannerH);
+    const bannerGrad = ctx.createLinearGradient(bannerX, bannerY, bannerX + bannerW, bannerY + bannerH);
     if (isHatTrick) {
       bannerGrad.addColorStop(0, '#7f1d1d');
       bannerGrad.addColorStop(0.5, '#1e1b18');
@@ -560,72 +555,74 @@ export default function App() {
     }
     ctx.fillStyle = bannerGrad;
     ctx.beginPath();
-    ctx.roundRect(86, bannerY, W - 172, bannerH, 22);
+    ctx.roundRect(bannerX, bannerY, bannerW, bannerH, 18);
     ctx.fill();
 
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 2.5;
     ctx.strokeStyle = '#fbbf24';
     ctx.stroke();
     ctx.restore();
 
+    // Tag superior compacta do banner
     ctx.save();
-    const tagW = isHatTrick ? 340 : 280;
-    const tagH = 34;
+    const tagW = isHatTrick ? 290 : 230;
+    const tagH = 26;
     const tagX = W / 2 - tagW / 2;
-    const tagY = bannerY - 17;
+    const tagY = bannerY - 13;
     ctx.fillStyle = '#fbbf24';
     ctx.beginPath();
-    ctx.roundRect(tagX, tagY, tagW, tagH, 17);
+    ctx.roundRect(tagX, tagY, tagW, tagH, 13);
     ctx.fill();
 
     ctx.fillStyle = '#02130e';
-    ctx.font = '900 18px system-ui, -apple-system, sans-serif';
+    ctx.font = '900 14px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(
       isHatTrick ? `⚽ ARTILHEIRO DA PARTIDA • ${golsHatTrick} GOLS` : '👑 DESTAQUES DA ARENA',
       W / 2,
-      tagY + 23
+      tagY + 18
     );
     ctx.restore();
 
+    // Texto Central Compacto do Banner
     ctx.save();
     ctx.textAlign = 'center';
     ctx.shadowColor = 'rgba(0,0,0,0.55)';
-    ctx.shadowBlur = 10;
+    ctx.shadowBlur = 8;
 
     if (isHatTrick) {
       ctx.fillStyle = '#fbbf24';
-      ctx.font = '900 42px system-ui, -apple-system, sans-serif';
-      ctx.fillText((tituloPost || 'HAT-TRICK').toUpperCase(), W / 2, bannerY + 60);
+      ctx.font = '900 28px system-ui, -apple-system, sans-serif';
+      ctx.fillText((tituloPost || 'HAT-TRICK').toUpperCase(), W / 2, bannerY + 42);
 
       ctx.fillStyle = '#ffffff';
-      ctx.font = '900 66px system-ui, -apple-system, sans-serif';
-      ctx.fillText((jogadorHatTrick || 'ATLETA').toUpperCase(), W / 2, bannerY + 124);
+      ctx.font = '900 46px system-ui, -apple-system, sans-serif';
+      ctx.fillText((jogadorHatTrick || 'ATLETA').toUpperCase(), W / 2, bannerY + 90);
 
       ctx.fillStyle = '#fde68a';
-      ctx.font = '700 25px system-ui, -apple-system, sans-serif';
-      ctx.fillText(`“${subtituloPost || FRASES_HATTRICK[0]}”`, W / 2, bannerY + 172);
+      ctx.font = '700 20px system-ui, -apple-system, sans-serif';
+      ctx.fillText(`“${subtituloPost || FRASES_HATTRICK[0]}”`, W / 2, bannerY + 124);
     } else {
       ctx.fillStyle = '#ffffff';
-      ctx.font = '900 72px system-ui, -apple-system, sans-serif';
-      ctx.fillText((tituloPost || 'REIS DO SÁBADO').toUpperCase(), W / 2, bannerY + 94);
+      ctx.font = '900 46px system-ui, -apple-system, sans-serif';
+      ctx.fillText((tituloPost || 'REIS DO SÁBADO').toUpperCase(), W / 2, bannerY + 60);
 
-      ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.5)';
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(220, bannerY + 118);
-      ctx.lineTo(W - 220, bannerY + 118);
+      ctx.moveTo(bannerX + 80, bannerY + 75);
+      ctx.lineTo(bannerX + bannerW - 80, bannerY + 75);
       ctx.stroke();
 
       ctx.fillStyle = '#fde68a';
-      ctx.font = '700 28px system-ui, -apple-system, sans-serif';
-      ctx.fillText(`“${subtituloPost || FRASES_REIS[0]}”`, W / 2, bannerY + 164);
+      ctx.font = '700 21px system-ui, -apple-system, sans-serif';
+      ctx.fillText(`“${subtituloPost || FRASES_REIS[0]}”`, W / 2, bannerY + 104);
     }
     ctx.restore();
 
     // 5. Faixa Compacta dos Patrocinadores
-    const sponsorAreaY = 1152;
-    const sponsorAreaH = 156;
+    const sponsorAreaY = 1158;
+    const sponsorAreaH = 152;
 
     ctx.save();
     ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
@@ -646,7 +643,7 @@ export default function App() {
       const count = patrocinadoresCarregadosImgs.length;
       const innerW = W - 160;
       const slotW = innerW / count;
-      const maxLogoH = 92;
+      const maxLogoH = 90;
       const maxLogoW = slotW - 24;
 
       patrocinadoresCarregadosImgs.forEach((img, index) => {
@@ -654,7 +651,7 @@ export default function App() {
         const w = img.width * ratio;
         const h = img.height * ratio;
         const x = 80 + slotW * index + (slotW - w) / 2;
-        const y = sponsorAreaY + 40 + (maxLogoH - h) / 2;
+        const y = sponsorAreaY + 38 + (maxLogoH - h) / 2;
         ctx.drawImage(img, x, y, w, h);
       });
     } else {
@@ -664,8 +661,8 @@ export default function App() {
       for (let i = 0; i < slots; i++) {
         const sx = 80 + slotW * i + 10;
         const sw = slotW - 20;
-        const sy = sponsorAreaY + 40;
-        const sh = 94;
+        const sy = sponsorAreaY + 38;
+        const sh = 92;
 
         ctx.strokeStyle = '#cbd5e1';
         ctx.setLineDash([5, 5]);
