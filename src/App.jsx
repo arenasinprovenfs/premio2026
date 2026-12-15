@@ -271,6 +271,7 @@ export default function App() {
   const [zoomFoto, setZoomFoto] = useState(1);
   const [offsetX, setOffsetX] = useState(0);
   const [offsetY, setOffsetY] = useState(0);
+  const [gerandoImagem, setGerandoImagem] = useState(false);
 
   useEffect(() => {
     const imgLogo = new Image();
@@ -409,7 +410,7 @@ export default function App() {
     ctx.fillStyle = '#dc2626';
     ctx.fillRect(0, H * 0.67, 14, H * 0.33);
 
-    // 2. Cabeçalho Superior (Limpo, sem a frase "LIGA OFICIAL...")
+    // 2. Cabeçalho Superior
     const headerY = 40;
     if (logoArenaImg) {
       ctx.save();
@@ -448,7 +449,7 @@ export default function App() {
     ctx.fillText(dataPostTexto.toUpperCase(), badgeX + badgeW / 2, badgeY + 29);
     ctx.restore();
 
-    // 3. Quadro Central da Foto (Ampliado)
+    // 3. Quadro Central da Foto
     const frameX = 56;
     const frameY = 174;
     const frameW = W - 112;
@@ -697,17 +698,59 @@ export default function App() {
     offsetY
   ]);
 
+  // Download direto usando toBlob + ObjectURL (evita travamento e arquivo 0 B)
   const handleBaixarPost = () => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
-    const link = document.createElement('a');
+    if (!canvas || gerandoImagem) return;
+
+    setGerandoImagem(true);
     const nomeArquivo =
       tipoArte === 'hattrick'
         ? `hat-trick-${jogadorHatTrick.toLowerCase().replace(/\s+/g, '-')}-arena-sinprovenfs.png`
         : `reis-do-sabado-arena-sinprovenfs.png`;
-    link.download = nomeArquivo;
-    link.href = canvas.toDataURL('image/png', 1.0);
-    link.click();
+
+    canvas.toBlob((blob) => {
+      setGerandoImagem(false);
+      if (!blob) {
+        alert('Não foi possível gerar o arquivo da imagem. Tente usar uma foto menor.');
+        return;
+      }
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.style.display = 'none';
+      link.href = url;
+      link.download = nomeArquivo;
+
+      document.body.appendChild(link);
+      link.click();
+
+      setTimeout(() => {
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+      }, 2000);
+    }, 'image/png');
+  };
+
+  // Botão extra para celular (iPhone/Safari ou navegador interno do WhatsApp)
+  const handleAbrirImagemCelular = () => {
+    const canvas = canvasRef.current;
+    if (!canvas || gerandoImagem) return;
+
+    setGerandoImagem(true);
+    canvas.toBlob((blob) => {
+      setGerandoImagem(false);
+      if (!blob) {
+        alert('Não foi possível preparar a imagem.');
+        return;
+      }
+
+      const url = URL.createObjectURL(blob);
+      const novaAba = window.open(url, '_blank');
+      if (!novaAba) {
+        window.location.href = url;
+      }
+    }, 'image/png');
   };
 
   useEffect(() => {
@@ -1902,13 +1945,28 @@ export default function App() {
                           )}
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={handleBaixarPost}
-                          className="w-full bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black py-3 px-4 rounded-xl shadow-xl transition-all text-sm flex items-center justify-center gap-2"
-                        >
-                          ⬇️ Baixar Imagem Pronta ({tipoArte === 'hattrick' ? 'Hat-Trick' : 'Reis do Sábado'})
-                        </button>
+                        <div className="space-y-2 pt-1">
+                          <button
+                            type="button"
+                            disabled={gerandoImagem}
+                            onClick={handleBaixarPost}
+                            className="w-full bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black py-3 px-4 rounded-xl shadow-xl transition-all text-sm flex items-center justify-center gap-2 disabled:opacity-60"
+                          >
+                            {gerandoImagem ? '⏳ Gerando imagem...' : `⬇️ Baixar Imagem Pronta (${tipoArte === 'hattrick' ? 'Hat-Trick' : 'Reis do Sábado'})`}
+                          </button>
+
+                          <button
+                            type="button"
+                            disabled={gerandoImagem}
+                            onClick={handleAbrirImagemCelular}
+                            className="w-full bg-emerald-800/90 hover:bg-emerald-700 text-emerald-100 border border-emerald-500/50 font-bold py-2.5 px-4 rounded-xl shadow transition-all text-xs flex items-center justify-center gap-2 disabled:opacity-60"
+                          >
+                            📱 Abrir Foto em Tela Cheia (Celular / iPhone)
+                          </button>
+                          <p className="text-[10px] text-emerald-200/60 text-center">
+                            No iPhone ou se abrir pelo WhatsApp, toque no botão verde acima, segure o dedo na foto e escolha <strong>"Salvar na Galeria"</strong>.
+                          </p>
+                        </div>
                       </div>
 
                       <div className="lg:col-span-7 flex flex-col items-center bg-[#02130e] p-4 rounded-2xl border border-emerald-800">
