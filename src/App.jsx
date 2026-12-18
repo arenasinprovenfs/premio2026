@@ -442,7 +442,7 @@ export default function App() {
     ctx.fillText(dataPostTexto.toUpperCase(), badgeX + badgeW / 2, badgeY + 38);
     ctx.restore();
 
-    // 3. Quadro Central da Foto (Ampliado para aproveitar o espaço liberado)
+    // 3. Quadro Central da Foto (Ampliado)
     const frameX = 56;
     const frameY = 174;
     const frameW = W - 112;
@@ -532,7 +532,7 @@ export default function App() {
     ctx.stroke();
     ctx.restore();
 
-    // 4. Faixa Compacta de Título (REIS DO SÁBADO / HAT-TRICK bem menor e discreta)
+    // 4. Faixa Compacta de Título (REIS DO SÁBADO / HAT-TRICK reduzida)
     const bannerX = 165;
     const bannerW = W - 330;
     const bannerH = isHatTrick ? 142 : 122;
@@ -695,7 +695,7 @@ export default function App() {
     offsetY
   ]);
 
-  // Download direto usando toBlob + ObjectURL (evita travamento e arquivo 0 B)
+  // Download direto usando toBlob + ObjectURL
   const handleBaixarPost = () => {
     const canvas = canvasRef.current;
     if (!canvas || gerandoImagem) return;
@@ -729,7 +729,7 @@ export default function App() {
     }, 'image/png');
   };
 
-  // Botão extra para celular (iPhone/Safari ou navegador interno do WhatsApp)
+  // Botão extra para celular (iPhone/Safari ou WhatsApp)
   const handleAbrirImagemCelular = () => {
     const canvas = canvasRef.current;
     if (!canvas || gerandoImagem) return;
@@ -1044,6 +1044,12 @@ export default function App() {
               className={`px-3 py-1.5 rounded-lg transition-all ${aba === 'cesar' ? 'bg-amber-500 text-slate-950 shadow-md font-bold' : 'text-emerald-200/70 hover:text-white'}`}
             >
               Goleiros (César)
+            </button>
+            <button 
+              onClick={() => setAba('campeoes')}
+              className={`px-3 py-1.5 rounded-lg transition-all ${aba === 'campeoes' ? 'bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 shadow-md font-black' : 'text-amber-300 hover:text-white border border-amber-500/30'}`}
+            >
+              👑 Campeões 2026
             </button>
             <button 
               onClick={() => setAba('historico')}
@@ -1412,6 +1418,159 @@ export default function App() {
             </div>
           </div>
         )}
+
+        {aba === 'campeoes' && (() => {
+          // 1. Campeões individuais (com suporte automático a empates)
+          const maxPtsMangabeira = rankingMangabeira[0]?.pontos ?? 0;
+          const campeoesMangabeira = rankingMangabeira.filter(p => p.pontos === maxPtsMangabeira);
+
+          const maxGolsBrocador = rankingBrocador[0]?.gols ?? 0;
+          const campeoesBrocador = rankingBrocador.filter(p => p.gols === maxGolsBrocador);
+
+          const maxPtsCesar = rankingCesar[0]?.pontos ?? 0;
+          const campeoesCesar = rankingCesar.filter(p => p.pontos === maxPtsCesar);
+
+          // 2. Seleção do Ano: 7 primeiros de linha + quem empatar com o 7º colocado
+          const corte7Pontos = rankingMangabeira[6]?.pontos ?? 0;
+          const selecaoLinha = rankingMangabeira.filter(p => p.pontos >= corte7Pontos);
+          const teveEmpateNoCorte = selecaoLinha.length > 7;
+
+          return (
+            <div className="bg-[#02130e] p-5 sm:p-8 rounded-2xl border-2 border-amber-500/40 shadow-2xl space-y-8">
+              {/* Cabeçalho */}
+              <div className="text-center space-y-2 border-b border-emerald-900/80 pb-5">
+                <span className="inline-block bg-amber-400/20 text-amber-300 border border-amber-400/50 text-[11px] font-black uppercase tracking-widest px-3 py-1 rounded-full">
+                  🏆 Encerramento da Temporada 2026
+                </span>
+                <h2 className="text-3xl sm:text-4xl font-black text-white tracking-wide">
+                  GALERIA DOS <span className="text-amber-400">CAMPEÕES</span>
+                </h2>
+                <p className="text-emerald-200/70 text-xs sm:text-sm">
+                  Os grandes vencedores individuais e a Seleção Oficial da Arena Sinprovenfs
+                </p>
+              </div>
+
+              {/* 3 PRÊMIOS INDIVIDUAIS */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                {/* Troféu Mangabeira */}
+                <div className="bg-gradient-to-b from-emerald-900/60 to-[#031d15] p-5 rounded-2xl border-2 border-emerald-500/60 text-center shadow-xl flex flex-col justify-between">
+                  <div>
+                    <span className="text-4xl block mb-2">👑</span>
+                    <span className="text-[10px] font-black uppercase tracking-widest text-emerald-300 bg-emerald-500/20 px-2.5 py-1 rounded-full">
+                      Prêmio Mangabeira
+                    </span>
+                    <p className="text-emerald-200/60 text-[11px] mt-2 uppercase font-bold">
+                      {campeoesMangabeira.length > 1 ? 'Campeões (Empate)' : 'Craque da Temporada'}
+                    </p>
+                  </div>
+                  <div className="my-4 space-y-1">
+                    {campeoesMangabeira.map(c => (
+                      <p key={c.nome} className="text-2xl font-black text-white">
+                        {c.nome}
+                      </p>
+                    ))}
+                  </div>
+                  <div className="bg-emerald-950/90 py-2 rounded-xl border border-emerald-700/50">
+                    <span className="text-emerald-400 font-black text-lg">{maxPtsMangabeira} pts</span>
+                  </div>
+                </div>
+
+                {/* Troféu Brocador */}
+                <div className="bg-gradient-to-b from-red-950/70 to-[#031d15] p-5 rounded-2xl border-2 border-red-500/60 text-center shadow-xl flex flex-col justify-between">
+                  <div>
+                    <span className="text-4xl block mb-2">⚽</span>
+                    <span className="text-[10px] font-black uppercase tracking-widest text-red-300 bg-red-500/20 px-2.5 py-1 rounded-full">
+                      Prêmio Brocador
+                    </span>
+                    <p className="text-emerald-200/60 text-[11px] mt-2 uppercase font-bold">
+                      {campeoesBrocador.length > 1 ? 'Artilheiros (Empate)' : 'Artilheiro da Temporada'}
+                    </p>
+                  </div>
+                  <div className="my-4 space-y-1">
+                    {campeoesBrocador.map(c => (
+                      <p key={c.nome} className="text-2xl font-black text-white">
+                        {c.nome}
+                      </p>
+                    ))}
+                  </div>
+                  <div className="bg-red-950/70 py-2 rounded-xl border border-red-800/60">
+                    <span className="text-red-400 font-black text-lg">{maxGolsBrocador} gols</span>
+                  </div>
+                </div>
+
+                {/* Troféu César */}
+                <div className="bg-gradient-to-b from-amber-950/70 to-[#031d15] p-5 rounded-2xl border-2 border-amber-500/60 text-center shadow-xl flex flex-col justify-between">
+                  <div>
+                    <span className="text-4xl block mb-2">🧤</span>
+                    <span className="text-[10px] font-black uppercase tracking-widest text-amber-300 bg-amber-500/20 px-2.5 py-1 rounded-full">
+                      Prêmio César
+                    </span>
+                    <p className="text-emerald-200/60 text-[11px] mt-2 uppercase font-bold">
+                      {campeoesCesar.length > 1 ? 'Melhores Goleiros (Empate)' : 'Melhor Goleiro'}
+                    </p>
+                  </div>
+                  <div className="my-4 space-y-1">
+                    {campeoesCesar.map(c => (
+                      <p key={c.nome} className="text-2xl font-black text-white">
+                        {c.nome} <span className="text-xs font-normal text-amber-200/70">({c.golsSofridos} GS)</span>
+                      </p>
+                    ))}
+                  </div>
+                  <div className="bg-amber-950/70 py-2 rounded-xl border border-amber-800/60">
+                    <span className="text-amber-400 font-black text-lg">{maxPtsCesar} pts</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* SELEÇÃO DO ANO (Goleiro César + G7 com expansão por empate) */}
+              <div className="bg-emerald-950/50 p-5 sm:p-6 rounded-2xl border-2 border-teal-500/40 space-y-5">
+                <div className="text-center">
+                  <h3 className="text-xl sm:text-2xl font-black text-teal-300 tracking-wide">
+                    🌟 SELEÇÃO DA TEMPORADA 2026
+                  </h3>
+                  <p className="text-emerald-200/70 text-xs mt-1">
+                    Goleiro(s) campeão(ões) do Troféu César + Top 7 jogadores de linha
+                    {teveEmpateNoCorte && (
+                      <span className="text-amber-300 font-bold"> (expandida por empate na linha de corte!)</span>
+                    )}
+                  </p>
+                </div>
+
+                {/* Goleiro(s) da Seleção */}
+                <div className="flex flex-wrap justify-center gap-3">
+                  {campeoesCesar.map(gol => (
+                    <div
+                      key={gol.nome}
+                      className="bg-amber-500/20 border-2 border-amber-400/70 rounded-xl px-5 py-3 text-center min-w-[160px] shadow-lg"
+                    >
+                      <span className="text-[10px] font-black uppercase text-amber-300 block">
+                        🧤 Goleiro (Prêmio César)
+                      </span>
+                      <p className="text-lg font-black text-white mt-0.5">{gol.nome}</p>
+                      <p className="text-xs font-bold text-amber-200/80">{gol.pontos} pts • {gol.golsSofridos} GS</p>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Jogadores de Linha (G7 + Empates) */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 pt-2">
+                  {selecaoLinha.map((jog, index) => (
+                    <div
+                      key={jog.nome}
+                      className="bg-[#02130e] border border-emerald-700/80 rounded-xl p-3 text-center shadow hover:border-teal-400 transition-colors"
+                    >
+                      <span className="text-[10px] font-black text-teal-400 uppercase block">
+                        #{index + 1} • Seleção
+                      </span>
+                      <p className="text-base font-black text-white mt-0.5 truncate">{jog.nome}</p>
+                      <p className="text-xs font-bold text-emerald-400">{jog.pontos} pts</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          );
+        })()}
 
         {aba === 'historico' && (
           <div className="bg-emerald-950/60 p-4 sm:p-6 rounded-2xl border border-emerald-900/80">
