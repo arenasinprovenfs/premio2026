@@ -980,6 +980,302 @@ export default function App() {
   };
 
   const { mangabeira: rankingMangabeira, brocador: rankingBrocador, cesar: rankingCesar } = calcularRankings();
+
+  // Funções de Print da Aba Campeões 2026 (1080 x 1350 - Instagram / WhatsApp)
+  const gerarCanvasCampeoes = () => {
+    const W = 1080;
+    const H = 1350;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+
+    const maxPtsMangabeira = rankingMangabeira[0]?.pontos ?? 0;
+    const campeoesMangabeira = rankingMangabeira.filter(p => p.pontos === maxPtsMangabeira);
+    const maxGolsBrocador = rankingBrocador[0]?.gols ?? 0;
+    const campeoesBrocador = rankingBrocador.filter(p => p.gols === maxGolsBrocador);
+    const maxPtsCesar = rankingCesar[0]?.pontos ?? 0;
+    const campeoesCesar = rankingCesar.filter(p => p.pontos === maxPtsCesar);
+    const corte7Pontos = rankingMangabeira[6]?.pontos ?? 0;
+    const selecaoLinha = rankingMangabeira.filter(p => p.pontos >= corte7Pontos);
+
+    // 1. Fundo
+    const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+    bgGrad.addColorStop(0, '#032218');
+    bgGrad.addColorStop(0.5, '#01120c');
+    bgGrad.addColorStop(1, '#021a12');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Brilho dourado no topo
+    const glow = ctx.createRadialGradient(W / 2, 110, 40, W / 2, 110, 560);
+    glow.addColorStop(0, 'rgba(251, 191, 36, 0.22)');
+    glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+
+    // 2. Cabeçalho
+    if (logoArenaImg) {
+      ctx.save();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.roundRect(56, 42, 92, 92, 18);
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#fbbf24';
+      ctx.stroke();
+      ctx.drawImage(logoArenaImg, 63, 49, 78, 78);
+      ctx.restore();
+    }
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(251, 191, 36, 0.18)';
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(W / 2 - 205, 42, 410, 38, 19);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fcd34d';
+    ctx.font = '900 18px system-ui, -apple-system, sans-serif';
+    ctx.fillText('🏆 ENCERRAMENTO DA TEMPORADA 2026', W / 2, 67);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 54px system-ui, -apple-system, sans-serif';
+    ctx.fillText('GALERIA DOS CAMPEÕES', W / 2, 134);
+    ctx.fillStyle = '#a7f3d0';
+    ctx.font = '600 22px system-ui, -apple-system, sans-serif';
+    ctx.fillText('Arena Sinprovenfs • Vencedores Oficiais', W / 2, 168);
+
+    // 3. Os 3 Troféus Individuais
+    const cardsY = 205;
+    const cardW = 306;
+    const cardH = 305;
+    const gap = 25;
+    const startX = (W - (cardW * 3 + gap * 2)) / 2;
+
+    const desenharTrofeu = (x, titulo, sub, nomes, valorTexto, corBorda, corFundo, corTexto, emoji) => {
+      ctx.save();
+      ctx.fillStyle = corFundo;
+      ctx.strokeStyle = corBorda;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(x, cardsY, cardW, cardH, 24);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.font = '46px system-ui, sans-serif';
+      ctx.fillText(emoji, x + cardW / 2, cardsY + 62);
+
+      ctx.fillStyle = corTexto;
+      ctx.font = '900 18px system-ui, sans-serif';
+      ctx.fillText(titulo, x + cardW / 2, cardsY + 98);
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '700 14px system-ui, sans-serif';
+      ctx.fillText(sub, x + cardW / 2, cardsY + 122);
+
+      ctx.fillStyle = '#ffffff';
+      const qtd = nomes.length;
+      const fontNome = qtd === 1 ? 30 : 22;
+      ctx.font = `900 ${fontNome}px system-ui, sans-serif`;
+      const baseNomesY = qtd === 1 ? cardsY + 185 : cardsY + 168;
+      nomes.slice(0, 3).forEach((n, i) => {
+        ctx.fillText(n.toUpperCase(), x + cardW / 2, baseNomesY + i * 28);
+      });
+
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.beginPath();
+      ctx.roundRect(x + 36, cardsY + 236, cardW - 72, 46, 14);
+      ctx.fill();
+      ctx.fillStyle = corTexto;
+      ctx.font = '900 22px system-ui, sans-serif';
+      ctx.fillText(valorTexto, x + cardW / 2, cardsY + 267);
+      ctx.restore();
+    };
+
+    desenharTrofeu(
+      startX,
+      'PRÊMIO MANGABEIRA',
+      campeoesMangabeira.length > 1 ? 'CAMPEÕES (EMPATE)' : 'CRAQUE DA TEMPORADA',
+      campeoesMangabeira.map(c => c.nome),
+      `${maxPtsMangabeira} PTS`,
+      '#10b981', '#052e20', '#6ee7b7', '👑'
+    );
+
+    desenharTrofeu(
+      startX + cardW + gap,
+      'PRÊMIO BROCADOR',
+      campeoesBrocador.length > 1 ? 'ARTILHEIROS (EMPATE)' : 'ARTILHEIRO DA TEMPORADA',
+      campeoesBrocador.map(c => c.nome),
+      `${maxGolsBrocador} GOLS`,
+      '#ef4444', '#2e0b0b', '#fca5a5', '⚽'
+    );
+
+    desenharTrofeu(
+      startX + (cardW + gap) * 2,
+      'PRÊMIO CÉSAR',
+      campeoesCesar.length > 1 ? 'MELHORES GOLEIROS' : 'MELHOR GOLEIRO',
+      campeoesCesar.map(c => c.nome),
+      `${maxPtsCesar} PTS`,
+      '#f59e0b', '#2e1f05', '#fcd34d', '🧤'
+    );
+
+    // 4. Seleção da Temporada 2026
+    const selX = 56;
+    const selY = 548;
+    const selW = W - 112;
+    const selH = 582;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(6, 78, 59, 0.35)';
+    ctx.strokeStyle = '#14b8a6';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(selX, selY, selW, selH, 24);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#5eead4';
+    ctx.font = '900 30px system-ui, sans-serif';
+    ctx.fillText('🌟 SELEÇÃO DA TEMPORADA 2026', W / 2, selY + 48);
+    ctx.fillStyle = '#d1fae5';
+    ctx.font = '600 17px system-ui, sans-serif';
+    ctx.fillText(
+      selecaoLinha.length > 7
+        ? 'Goleiro(s) do Troféu César + Top 7 de linha (expandida por empate!)'
+        : 'Goleiro do Troféu César + Top 7 jogadores de linha',
+      W / 2, selY + 76
+    );
+
+    // Goleiro(s) em destaque
+    const golW = Math.min(380, (selW - 80) / Math.max(campeoesCesar.length, 1) - 16);
+    const totalGolW = campeoesCesar.length * golW + (campeoesCesar.length - 1) * 16;
+    let gx = W / 2 - totalGolW / 2;
+    campeoesCesar.forEach((gol) => {
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.2)';
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(gx, selY + 102, golW, 92, 16);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#fcd34d';
+      ctx.font = '900 14px system-ui, sans-serif';
+      ctx.fillText('🧤 GOLEIRO • PRÊMIO CÉSAR', gx + golW / 2, selY + 128);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 28px system-ui, sans-serif';
+      ctx.fillText(gol.nome.toUpperCase(), gx + golW / 2, selY + 162);
+      ctx.fillStyle = '#fde68a';
+      ctx.font = '700 16px system-ui, sans-serif';
+      ctx.fillText(`${gol.pontos} pts • ${gol.golsSofridos} GS`, gx + golW / 2, selY + 185);
+      gx += golW + 16;
+    });
+
+    // Grid dos jogadores de linha
+    const cols = 4;
+    const rows = Math.ceil(selecaoLinha.length / cols);
+    const pGap = 16;
+    const pW = (selW - 60 - pGap * (cols - 1)) / cols;
+    const pH = rows <= 2 ? 120 : 96;
+    const gridStartY = selY + 225;
+
+    selecaoLinha.forEach((jog, idx) => {
+      const col = idx % cols;
+      const row = Math.floor(idx / cols);
+      const px = selX + 30 + col * (pW + pGap);
+      const py = gridStartY + row * (pH + pGap);
+
+      ctx.fillStyle = '#02130e';
+      ctx.strokeStyle = '#0f766e';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(px, py, pW, pH, 16);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#2dd4bf';
+      ctx.font = '900 15px system-ui, sans-serif';
+      ctx.fillText(`#${idx + 1} • SELEÇÃO`, px + pW / 2, py + 28);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 23px system-ui, sans-serif';
+      ctx.fillText(jog.nome.toUpperCase(), px + pW / 2, py + pH / 2 + 8);
+
+      ctx.fillStyle = '#34d399';
+      ctx.font = '800 17px system-ui, sans-serif';
+      ctx.fillText(`${jog.pontos} pts`, px + pW / 2, py + pH - 18);
+    });
+    ctx.restore();
+
+    // 5. Rodapé / Patrocinadores
+    const spY = 1158;
+    const spH = 148;
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,255,255,0.96)';
+    ctx.beginPath();
+    ctx.roundRect(56, spY, W - 112, spH, 18);
+    ctx.fill();
+    ctx.strokeStyle = '#10b981';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    ctx.fillStyle = '#064e3b';
+    ctx.font = '900 15px system-ui, sans-serif';
+    ctx.fillText('PATROCINADORES OFICIAIS • ARENA SINPROVENFS', W / 2, spY + 26);
+
+    if (patrocinadoresCarregadosImgs.length > 0) {
+      const count = patrocinadoresCarregadosImgs.length;
+      const innerW = W - 160;
+      const slotW = innerW / count;
+      patrocinadoresCarregadosImgs.forEach((img, index) => {
+        const ratio = Math.min((slotW - 24) / img.width, 86 / img.height);
+        const w = img.width * ratio;
+        const h = img.height * ratio;
+        const x = 80 + slotW * index + (slotW - w) / 2;
+        const y = spY + 40 + (86 - h) / 2;
+        ctx.drawImage(img, x, y, w, h);
+      });
+    } else {
+      ctx.fillStyle = '#047857';
+      ctx.font = '800 22px system-ui, sans-serif';
+      ctx.fillText('ARENA SINPROVENFS • TEMPORADA 2026', W / 2, spY + 95);
+    }
+    ctx.restore();
+
+    return canvas;
+  };
+
+  const handleBaixarPrintCampeoes = () => {
+    const canvas = gerarCanvasCampeoes();
+    canvas.toBlob((blob) => {
+      if (!blob) return alert('Erro ao gerar imagem.');
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'campeoes-2026-arena-sinprovenfs.png';
+      document.body.appendChild(link);
+      link.click();
+      setTimeout(() => {
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+      }, 2000);
+    }, 'image/png');
+  };
+
+  const handleAbrirPrintCampeoesCelular = () => {
+    const canvas = gerarCanvasCampeoes();
+    canvas.toBlob((blob) => {
+      if (!blob) return alert('Erro ao abrir imagem.');
+      const url = URL.createObjectURL(blob);
+      const novaAba = window.open(url, '_blank');
+      if (!novaAba) window.location.href = url;
+    }, 'image/png');
+  };
+
   const rodadaAtual = historico.find(r => r.data === dataSelecionada) || historico[0];
 
   const listaGolsTimeA = Array.from(new Set([
@@ -1420,7 +1716,6 @@ export default function App() {
         )}
 
         {aba === 'campeoes' && (() => {
-          // 1. Campeões individuais (com suporte automático a empates)
           const maxPtsMangabeira = rankingMangabeira[0]?.pontos ?? 0;
           const campeoesMangabeira = rankingMangabeira.filter(p => p.pontos === maxPtsMangabeira);
 
@@ -1430,14 +1725,13 @@ export default function App() {
           const maxPtsCesar = rankingCesar[0]?.pontos ?? 0;
           const campeoesCesar = rankingCesar.filter(p => p.pontos === maxPtsCesar);
 
-          // 2. Seleção do Ano: 7 primeiros de linha + quem empatar com o 7º colocado
           const corte7Pontos = rankingMangabeira[6]?.pontos ?? 0;
           const selecaoLinha = rankingMangabeira.filter(p => p.pontos >= corte7Pontos);
           const teveEmpateNoCorte = selecaoLinha.length > 7;
 
           return (
             <div className="bg-[#02130e] p-5 sm:p-8 rounded-2xl border-2 border-amber-500/40 shadow-2xl space-y-8">
-              {/* Cabeçalho */}
+              {/* Cabeçalho + Botões de Print */}
               <div className="text-center space-y-2 border-b border-emerald-900/80 pb-5">
                 <span className="inline-block bg-amber-400/20 text-amber-300 border border-amber-400/50 text-[11px] font-black uppercase tracking-widest px-3 py-1 rounded-full">
                   🏆 Encerramento da Temporada 2026
@@ -1448,11 +1742,27 @@ export default function App() {
                 <p className="text-emerald-200/70 text-xs sm:text-sm">
                   Os grandes vencedores individuais e a Seleção Oficial da Arena Sinprovenfs
                 </p>
+
+                <div className="flex flex-wrap justify-center gap-2 pt-3">
+                  <button
+                    type="button"
+                    onClick={handleBaixarPrintCampeoes}
+                    className="bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black px-4 py-2 rounded-xl shadow-lg text-xs sm:text-sm transition-all"
+                  >
+                    ⬇️ Baixar Imagem (Instagram / WhatsApp)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleAbrirPrintCampeoesCelular}
+                    className="bg-emerald-800 hover:bg-emerald-700 text-emerald-100 border border-emerald-500/50 font-bold px-4 py-2 rounded-xl shadow text-xs sm:text-sm transition-all"
+                  >
+                    📱 Abrir em Tela Cheia (Celular)
+                  </button>
+                </div>
               </div>
 
               {/* 3 PRÊMIOS INDIVIDUAIS */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                {/* Troféu Mangabeira */}
                 <div className="bg-gradient-to-b from-emerald-900/60 to-[#031d15] p-5 rounded-2xl border-2 border-emerald-500/60 text-center shadow-xl flex flex-col justify-between">
                   <div>
                     <span className="text-4xl block mb-2">👑</span>
@@ -1475,7 +1785,6 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Troféu Brocador */}
                 <div className="bg-gradient-to-b from-red-950/70 to-[#031d15] p-5 rounded-2xl border-2 border-red-500/60 text-center shadow-xl flex flex-col justify-between">
                   <div>
                     <span className="text-4xl block mb-2">⚽</span>
@@ -1498,7 +1807,6 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Troféu César */}
                 <div className="bg-gradient-to-b from-amber-950/70 to-[#031d15] p-5 rounded-2xl border-2 border-amber-500/60 text-center shadow-xl flex flex-col justify-between">
                   <div>
                     <span className="text-4xl block mb-2">🧤</span>
@@ -1522,7 +1830,7 @@ export default function App() {
                 </div>
               </div>
 
-              {/* SELEÇÃO DO ANO (Goleiro César + G7 com expansão por empate) */}
+              {/* SELEÇÃO DO ANO */}
               <div className="bg-emerald-950/50 p-5 sm:p-6 rounded-2xl border-2 border-teal-500/40 space-y-5">
                 <div className="text-center">
                   <h3 className="text-xl sm:text-2xl font-black text-teal-300 tracking-wide">
@@ -1536,7 +1844,6 @@ export default function App() {
                   </p>
                 </div>
 
-                {/* Goleiro(s) da Seleção */}
                 <div className="flex flex-wrap justify-center gap-3">
                   {campeoesCesar.map(gol => (
                     <div
@@ -1552,7 +1859,6 @@ export default function App() {
                   ))}
                 </div>
 
-                {/* Jogadores de Linha (G7 + Empates) */}
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 pt-2">
                   {selecaoLinha.map((jog, index) => (
                     <div
