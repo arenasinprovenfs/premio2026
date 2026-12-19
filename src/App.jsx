@@ -70,6 +70,68 @@ const dadosCesarBase = [
   { nome: 'Adriel', pontos: 1, golsSofridos: 2 }
 ];
 
+// ======================================================
+// DADOS OFICIAIS DO TORNEIO ARENA SINPROVENFS 2026
+// ======================================================
+const TORNEIO_TIMES = {
+  "OLIMPO": {
+    grupo: "A",
+    cor: "border-orange-500/70 bg-orange-950/30",
+    badge: "bg-orange-500 text-slate-950",
+    elenco: ["Baianinho", "Miskinis", "Talisca", "Otaner", "Adriano", "André", "Jandir", "M. Yuri", "Gilberto"]
+  },
+  "BONNA MASSA": {
+    grupo: "A",
+    cor: "border-yellow-400/70 bg-yellow-950/30",
+    badge: "bg-yellow-400 text-slate-950",
+    elenco: ["Caio", "Robério", "Canário", "Nando", "Leo Vasconcelos", "Gamarra", "Vitinho", "Ricardo", "Amaury"]
+  },
+  "RS CONSTRUÇÕES": {
+    grupo: "A",
+    cor: "border-slate-300/70 bg-slate-900/50",
+    badge: "bg-slate-200 text-slate-950",
+    elenco: ["Joabe", "Ícaro", "Michel", "Xinha", "Reinaldo", "Raul", "Diniz", "Lucas", "Matheus"]
+  },
+  "ALIANÇA AUTOMÓVEIS": {
+    grupo: "B",
+    cor: "border-blue-500/70 bg-blue-950/30",
+    badge: "bg-blue-500 text-white",
+    elenco: ["Roberto", "Albino", "PJ", "R. Mateus", "Murilo", "Day", "Rodrigo", "Gutto", "Capela"]
+  },
+  "MM EMPLACAMENTOS": {
+    grupo: "B",
+    cor: "border-cyan-400/70 bg-cyan-950/30",
+    badge: "bg-cyan-400 text-slate-950",
+    elenco: ["Adriel", "Marcelinho", "Marcola", "Harley", "Gusta", "Morais", "Jefinho", "Neto", "Jonathan"]
+  },
+  "FINANCE": {
+    grupo: "B",
+    cor: "border-emerald-400/70 bg-emerald-950/40",
+    badge: "bg-emerald-400 text-slate-950",
+    elenco: ["Tellê", "Garcia", "Ballet", "Dyeggo", "Carioca", "Minuano", "Rafa", "João Alexandre", "Oliveira"]
+  }
+};
+
+const TORNEIO_JOGOS_BASE = [
+  { id: "g1", horario: "5:45", fase: "GRUPO A", timeA: "OLIMPO", timeB: "BONNA MASSA" },
+  { id: "g2", horario: "6:15", fase: "GRUPO B", timeA: "ALIANÇA AUTOMÓVEIS", timeB: "MM EMPLACAMENTOS" },
+  { id: "g3", horario: "6:45", fase: "GRUPO A", timeA: "RS CONSTRUÇÕES", timeB: "OLIMPO" },
+  { id: "g4", horario: "7:15", fase: "GRUPO B", timeA: "FINANCE", timeB: "ALIANÇA AUTOMÓVEIS" },
+  { id: "g5", horario: "7:45", fase: "GRUPO A", timeA: "BONNA MASSA", timeB: "RS CONSTRUÇÕES" },
+  { id: "g6", horario: "8:15", fase: "GRUPO B", timeA: "MM EMPLACAMENTOS", timeB: "FINANCE" },
+  { id: "s1", horario: "8:45", fase: "SEMIFINAL 1", timeA: null, timeB: null },
+  { id: "s2", horario: "9:15", fase: "SEMIFINAL 2", timeA: null, timeB: null },
+  { id: "f1", horario: "9:45", fase: "GRANDE FINAL", timeA: null, timeB: null }
+];
+
+const criarEstadoInicialTorneio = () => {
+  const obj = {};
+  TORNEIO_JOGOS_BASE.forEach(j => {
+    obj[j.id] = { golsA: {}, golsB: {}, encerrado: false, penaltisA: '', penaltisB: '' };
+  });
+  return obj;
+};
+
 const historicoCampeoes = [
   {
     ano: 2025,
@@ -160,6 +222,23 @@ export default function App() {
   const [subAbaAdmin, setSubAbaAdmin] = useState('sumula');
   const [historico, setHistorico] = useState([]);
   const [dataSelecionada, setDataSelecionada] = useState('');
+
+  // Estado do Torneio 2026 (salvo automaticamente no navegador)
+  const [torneioDados, setTorneioDados] = useState(() => {
+    try {
+      const salvo = localStorage.getItem('torneio_sinprovenfs_2026');
+      return salvo ? JSON.parse(salvo) : criarEstadoInicialTorneio();
+    } catch {
+      return criarEstadoInicialTorneio();
+    }
+  });
+  const [jogoTorneioAberto, setJogoTorneioAberto] = useState(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('torneio_sinprovenfs_2026', JSON.stringify(torneioDados));
+    } catch {}
+  }, [torneioDados]);
 
   // Banco de Patrocinadores no Firestore
   const [patrocinadoresBanco, setPatrocinadoresBanco] = useState([]);
@@ -371,7 +450,6 @@ export default function App() {
 
     const isHatTrick = tipoArte === 'hattrick';
 
-    // 1. Fundo temático (sem borda lateral)
     const bgGrad = ctx.createLinearGradient(0, 0, W, H);
     if (isHatTrick) {
       bgGrad.addColorStop(0, '#2b0909');
@@ -402,7 +480,6 @@ export default function App() {
     }
     ctx.restore();
 
-    // 2. Cabeçalho Superior com Selo da Edição ampliado
     const headerY = 40;
     if (logoArenaImg) {
       ctx.save();
@@ -422,7 +499,6 @@ export default function App() {
     ctx.font = '900 37px system-ui, -apple-system, sans-serif';
     ctx.fillText('ARENA SINPROVENFS', textStartX, headerY + 66);
 
-    // Selo da Edição ampliado
     ctx.save();
     const badgeW = 390;
     const badgeH = 58;
@@ -442,7 +518,6 @@ export default function App() {
     ctx.fillText(dataPostTexto.toUpperCase(), badgeX + badgeW / 2, badgeY + 38);
     ctx.restore();
 
-    // 3. Quadro Central da Foto (Ampliado)
     const frameX = 56;
     const frameY = 174;
     const frameW = W - 112;
@@ -532,7 +607,6 @@ export default function App() {
     ctx.stroke();
     ctx.restore();
 
-    // 4. Faixa Compacta de Título (REIS DO SÁBADO / HAT-TRICK reduzida)
     const bannerX = 165;
     const bannerW = W - 330;
     const bannerH = isHatTrick ? 142 : 122;
@@ -563,7 +637,6 @@ export default function App() {
     ctx.stroke();
     ctx.restore();
 
-    // Tag superior compacta do banner
     ctx.save();
     const tagW = isHatTrick ? 290 : 230;
     const tagH = 26;
@@ -584,7 +657,6 @@ export default function App() {
     );
     ctx.restore();
 
-    // Texto Central Compacto do Banner
     ctx.save();
     ctx.textAlign = 'center';
     ctx.shadowColor = 'rgba(0,0,0,0.55)';
@@ -620,7 +692,6 @@ export default function App() {
     }
     ctx.restore();
 
-    // 5. Faixa Compacta dos Patrocinadores
     const sponsorAreaY = 1158;
     const sponsorAreaH = 152;
 
@@ -695,7 +766,6 @@ export default function App() {
     offsetY
   ]);
 
-  // Download direto usando toBlob + ObjectURL
   const handleBaixarPost = () => {
     const canvas = canvasRef.current;
     if (!canvas || gerandoImagem) return;
@@ -729,7 +799,6 @@ export default function App() {
     }, 'image/png');
   };
 
-  // Botão extra para celular (iPhone/Safari ou WhatsApp)
   const handleAbrirImagemCelular = () => {
     const canvas = canvasRef.current;
     if (!canvas || gerandoImagem) return;
@@ -981,7 +1050,172 @@ export default function App() {
 
   const { mangabeira: rankingMangabeira, brocador: rankingBrocador, cesar: rankingCesar } = calcularRankings();
 
-  // Funções de Print da Aba Campeões 2026 (1080 x 1350 - Instagram / WhatsApp)
+  // ======================================================
+  // CÁLCULOS DINÂMICOS DO TORNEIO 2026
+  // ======================================================
+  const somarGols = (mapa) => Object.values(mapa || {}).reduce((acc, v) => acc + (Number(v) || 0), 0);
+
+  const alterarGolTorneio = (jogoId, lado, jogador, delta) => {
+    setTorneioDados(prev => {
+      const atual = prev[jogoId] || { golsA: {}, golsB: {}, encerrado: false, penaltisA: '', penaltisB: '' };
+      const campo = lado === 'A' ? 'golsA' : 'golsB';
+      const novoVal = Math.max(0, (atual[campo]?.[jogador] || 0) + delta);
+      return {
+        ...prev,
+        [jogoId]: {
+          ...atual,
+          [campo]: {
+            ...atual[campo],
+            [jogador]: novoVal
+          }
+        }
+      };
+    });
+  };
+
+  const toggleEncerrarJogoTorneio = (jogoId) => {
+    setTorneioDados(prev => ({
+      ...prev,
+      [jogoId]: {
+        ...prev[jogoId],
+        encerrado: !prev[jogoId]?.encerrado
+      }
+    }));
+  };
+
+  const resetarTorneio = () => {
+    if (window.confirm('Tem certeza que deseja zerar todos os placares do Torneio 2026?')) {
+      setTorneioDados(criarEstadoInicialTorneio());
+      setJogoTorneioAberto(null);
+    }
+  };
+
+  const calcularEstatisticasTorneio = () => {
+    const tabela = {};
+    Object.entries(TORNEIO_TIMES).forEach(([nome, info]) => {
+      tabela[nome] = {
+        nome,
+        grupo: info.grupo,
+        pts: 0, j: 0, v: 0, e: 0, d: 0, gp: 0, gc: 0, sg: 0
+      };
+    });
+
+    const artilhariaMap = {};
+
+    // Processa fase de grupos (g1 a g6)
+    TORNEIO_JOGOS_BASE.filter(j => j.id.startsWith('g')).forEach(j => {
+      const d = torneioDados[j.id];
+      if (!d) return;
+      const gA = somarGols(d.golsA);
+      const gB = somarGols(d.golsB);
+
+      if (d.encerrado) {
+        const tA = tabela[j.timeA];
+        const tB = tabela[j.timeB];
+        tA.j += 1; tB.j += 1;
+        tA.gp += gA; tA.gc += gB;
+        tB.gp += gB; tB.gc += gA;
+        if (gA > gB) {
+          tA.v += 1; tA.pts += 3; tB.d += 1;
+        } else if (gB > gA) {
+          tB.v += 1; tB.pts += 3; tA.d += 1;
+        } else {
+          tA.e += 1; tB.e += 1; tA.pts += 1; tB.pts += 1;
+        }
+        tA.sg = tA.gp - tA.gc;
+        tB.sg = tB.gp - tB.gc;
+      }
+
+      // Soma gols para artilharia mesmo antes de encerrar
+      Object.entries(d.golsA || {}).forEach(([jog, q]) => {
+        if (q > 0 && !jog.includes('Contra')) {
+          const k = `${jog}__${j.timeA}`;
+          artilhariaMap[k] = (artilhariaMap[k] || { nome: jog, time: j.timeA, gols: 0 });
+          artilhariaMap[k].gols += q;
+        }
+      });
+      Object.entries(d.golsB || {}).forEach(([jog, q]) => {
+        if (q > 0 && !jog.includes('Contra')) {
+          const k = `${jog}__${j.timeB}`;
+          artilhariaMap[k] = (artilhariaMap[k] || { nome: jog, time: j.timeB, gols: 0 });
+          artilhariaMap[k].gols += q;
+        }
+      });
+    });
+
+    const ordenarGrupo = (g) => Object.values(tabela)
+      .filter(t => t.grupo === g)
+      .sort((a, b) => b.pts - a.pts || b.v - a.v || b.sg - a.sg || b.gp - a.gp);
+
+    const grupoA = ordenarGrupo('A');
+    const grupoB = ordenarGrupo('B');
+
+    const jogosGrupoAEncerrados = TORNEIO_JOGOS_BASE.filter(j => j.fase === 'GRUPO A').every(j => torneioDados[j.id]?.encerrado);
+    const jogosGrupoBEncerrados = TORNEIO_JOGOS_BASE.filter(j => j.fase === 'GRUPO B').every(j => torneioDados[j.id]?.encerrado);
+
+    const semi1TimeA = jogosGrupoAEncerrados ? grupoA[0]?.nome : '1º Grupo A';
+    const semi1TimeB = jogosGrupoBEncerrados ? grupoB[1]?.nome : '2º Grupo B';
+    const semi2TimeA = jogosGrupoBEncerrados ? grupoB[0]?.nome : '1º Grupo B';
+    const semi2TimeB = jogosGrupoAEncerrados ? grupoA[1]?.nome : '2º Grupo A';
+
+    const getVencedorMataMata = (id, tA, tB) => {
+      const d = torneioDados[id];
+      if (!d?.encerrado) return null;
+      const gA = somarGols(d.golsA);
+      const gB = somarGols(d.golsB);
+      if (gA > gB) return tA;
+      if (gB > gA) return tB;
+      const pA = Number(d.penaltisA);
+      const pB = Number(d.penaltisB);
+      if (d.penaltisA !== '' && d.penaltisB !== '' && pA !== pB) {
+        return pA > pB ? tA : tB;
+      }
+      return null;
+    };
+
+    const vencSemi1 = getVencedorMataMata('s1', semi1TimeA, semi1TimeB);
+    const vencSemi2 = getVencedorMataMata('s2', semi2TimeA, semi2TimeB);
+    const finalTimeA = vencSemi1 || 'Vencedor Semi 1';
+    const finalTimeB = vencSemi2 || 'Vencedor Semi 2';
+    const campeao = getVencedorMataMata('f1', finalTimeA, finalTimeB);
+
+    // Soma gols do mata-mata na artilharia
+    [
+      { id: 's1', tA: semi1TimeA, tB: semi1TimeB },
+      { id: 's2', tA: semi2TimeA, tB: semi2TimeB },
+      { id: 'f1', tA: finalTimeA, tB: finalTimeB }
+    ].forEach(({ id, tA, tB }) => {
+      const d = torneioDados[id];
+      if (!d) return;
+      Object.entries(d.golsA || {}).forEach(([jog, q]) => {
+        if (q > 0 && !jog.includes('Contra') && TORNEIO_TIMES[tA]) {
+          const k = `${jog}__${tA}`;
+          artilhariaMap[k] = (artilhariaMap[k] || { nome: jog, time: tA, gols: 0 });
+          artilhariaMap[k].gols += q;
+        }
+      });
+      Object.entries(d.golsB || {}).forEach(([jog, q]) => {
+        if (q > 0 && !jog.includes('Contra') && TORNEIO_TIMES[tB]) {
+          const k = `${jog}__${tB}`;
+          artilhariaMap[k] = (artilhariaMap[k] || { nome: jog, time: tB, gols: 0 });
+          artilhariaMap[k].gols += q;
+        }
+      });
+    });
+
+    const artilharia = Object.values(artilhariaMap).sort((a, b) => b.gols - a.gols);
+
+    return {
+      grupoA, grupoB, artilharia,
+      semi1TimeA, semi1TimeB, semi2TimeA, semi2TimeB,
+      finalTimeA, finalTimeB, campeao,
+      jogosGrupoAEncerrados, jogosGrupoBEncerrados
+    };
+  };
+
+  const torneioStats = calcularEstatisticasTorneio();
+
+  // Print da Aba Campeões 2026 (1080 x 1350 - SEM PATROCINADORES)
   const gerarCanvasCampeoes = () => {
     const W = 1080;
     const H = 1350;
@@ -1007,7 +1241,6 @@ export default function App() {
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, W, H);
 
-    // Brilho dourado no topo
     const glow = ctx.createRadialGradient(W / 2, 110, 40, W / 2, 110, 560);
     glow.addColorStop(0, 'rgba(251, 191, 36, 0.22)');
     glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
@@ -1048,9 +1281,9 @@ export default function App() {
     ctx.fillText('Arena Sinprovenfs • Vencedores Oficiais', W / 2, 168);
 
     // 3. Os 3 Troféus Individuais
-    const cardsY = 205;
+    const cardsY = 215;
     const cardW = 306;
-    const cardH = 305;
+    const cardH = 315;
     const gap = 25;
     const startX = (W - (cardW * 3 + gap * 2)) / 2;
 
@@ -1065,33 +1298,33 @@ export default function App() {
       ctx.stroke();
 
       ctx.textAlign = 'center';
-      ctx.font = '46px system-ui, sans-serif';
-      ctx.fillText(emoji, x + cardW / 2, cardsY + 62);
+      ctx.font = '48px system-ui, sans-serif';
+      ctx.fillText(emoji, x + cardW / 2, cardsY + 64);
 
       ctx.fillStyle = corTexto;
       ctx.font = '900 18px system-ui, sans-serif';
-      ctx.fillText(titulo, x + cardW / 2, cardsY + 98);
+      ctx.fillText(titulo, x + cardW / 2, cardsY + 102);
 
       ctx.fillStyle = '#e2e8f0';
       ctx.font = '700 14px system-ui, sans-serif';
-      ctx.fillText(sub, x + cardW / 2, cardsY + 122);
+      ctx.fillText(sub, x + cardW / 2, cardsY + 126);
 
       ctx.fillStyle = '#ffffff';
       const qtd = nomes.length;
       const fontNome = qtd === 1 ? 30 : 22;
       ctx.font = `900 ${fontNome}px system-ui, sans-serif`;
-      const baseNomesY = qtd === 1 ? cardsY + 185 : cardsY + 168;
+      const baseNomesY = qtd === 1 ? cardsY + 190 : cardsY + 172;
       nomes.slice(0, 3).forEach((n, i) => {
         ctx.fillText(n.toUpperCase(), x + cardW / 2, baseNomesY + i * 28);
       });
 
       ctx.fillStyle = 'rgba(0,0,0,0.45)';
       ctx.beginPath();
-      ctx.roundRect(x + 36, cardsY + 236, cardW - 72, 46, 14);
+      ctx.roundRect(x + 36, cardsY + 242, cardW - 72, 48, 14);
       ctx.fill();
       ctx.fillStyle = corTexto;
       ctx.font = '900 22px system-ui, sans-serif';
-      ctx.fillText(valorTexto, x + cardW / 2, cardsY + 267);
+      ctx.fillText(valorTexto, x + cardW / 2, cardsY + 274);
       ctx.restore();
     };
 
@@ -1122,11 +1355,11 @@ export default function App() {
       '#f59e0b', '#2e1f05', '#fcd34d', '🧤'
     );
 
-    // 4. Seleção da Temporada 2026
+    // 4. Seleção da Temporada 2026 (Ampliada sem patrocinadores)
     const selX = 56;
-    const selY = 548;
+    const selY = 568;
     const selW = W - 112;
-    const selH = 582;
+    const selH = 700;
 
     ctx.save();
     ctx.fillStyle = 'rgba(6, 78, 59, 0.35)';
@@ -1139,19 +1372,18 @@ export default function App() {
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#5eead4';
-    ctx.font = '900 30px system-ui, sans-serif';
-    ctx.fillText('🌟 SELEÇÃO DA TEMPORADA 2026', W / 2, selY + 48);
+    ctx.font = '900 32px system-ui, sans-serif';
+    ctx.fillText('🌟 SELEÇÃO DA TEMPORADA 2026', W / 2, selY + 56);
     ctx.fillStyle = '#d1fae5';
-    ctx.font = '600 17px system-ui, sans-serif';
+    ctx.font = '600 19px system-ui, sans-serif';
     ctx.fillText(
       selecaoLinha.length > 7
         ? 'Goleiro(s) do Troféu César + Top 7 de linha (expandida por empate!)'
         : 'Goleiro do Troféu César + Top 7 jogadores de linha',
-      W / 2, selY + 76
+      W / 2, selY + 90
     );
 
-    // Goleiro(s) em destaque
-    const golW = Math.min(380, (selW - 80) / Math.max(campeoesCesar.length, 1) - 16);
+    const golW = Math.min(400, (selW - 80) / Math.max(campeoesCesar.length, 1) - 16);
     const totalGolW = campeoesCesar.length * golW + (campeoesCesar.length - 1) * 16;
     let gx = W / 2 - totalGolW / 2;
     campeoesCesar.forEach((gol) => {
@@ -1159,29 +1391,28 @@ export default function App() {
       ctx.strokeStyle = '#fbbf24';
       ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.roundRect(gx, selY + 102, golW, 92, 16);
+      ctx.roundRect(gx, selY + 124, golW, 110, 18);
       ctx.fill();
       ctx.stroke();
 
       ctx.fillStyle = '#fcd34d';
-      ctx.font = '900 14px system-ui, sans-serif';
-      ctx.fillText('🧤 GOLEIRO • PRÊMIO CÉSAR', gx + golW / 2, selY + 128);
+      ctx.font = '900 15px system-ui, sans-serif';
+      ctx.fillText('🧤 GOLEIRO • PRÊMIO CÉSAR', gx + golW / 2, selY + 154);
       ctx.fillStyle = '#ffffff';
-      ctx.font = '900 28px system-ui, sans-serif';
-      ctx.fillText(gol.nome.toUpperCase(), gx + golW / 2, selY + 162);
+      ctx.font = '900 32px system-ui, sans-serif';
+      ctx.fillText(gol.nome.toUpperCase(), gx + golW / 2, selY + 194);
       ctx.fillStyle = '#fde68a';
-      ctx.font = '700 16px system-ui, sans-serif';
-      ctx.fillText(`${gol.pontos} pts • ${gol.golsSofridos} GS`, gx + golW / 2, selY + 185);
+      ctx.font = '700 18px system-ui, sans-serif';
+      ctx.fillText(`${gol.pontos} pts • ${gol.golsSofridos} GS`, gx + golW / 2, selY + 220);
       gx += golW + 16;
     });
 
-    // Grid dos jogadores de linha
     const cols = 4;
     const rows = Math.ceil(selecaoLinha.length / cols);
-    const pGap = 16;
+    const pGap = 18;
     const pW = (selW - 60 - pGap * (cols - 1)) / cols;
-    const pH = rows <= 2 ? 120 : 96;
-    const gridStartY = selY + 225;
+    const pH = rows <= 2 ? 156 : 120;
+    const gridStartY = selY + 275;
 
     selecaoLinha.forEach((jog, idx) => {
       const col = idx % cols;
@@ -1198,53 +1429,24 @@ export default function App() {
       ctx.stroke();
 
       ctx.fillStyle = '#2dd4bf';
-      ctx.font = '900 15px system-ui, sans-serif';
-      ctx.fillText(`#${idx + 1} • SELEÇÃO`, px + pW / 2, py + 28);
+      ctx.font = '900 16px system-ui, sans-serif';
+      ctx.fillText(`#${idx + 1} • SELEÇÃO`, px + pW / 2, py + 34);
 
       ctx.fillStyle = '#ffffff';
-      ctx.font = '900 23px system-ui, sans-serif';
-      ctx.fillText(jog.nome.toUpperCase(), px + pW / 2, py + pH / 2 + 8);
+      ctx.font = '900 25px system-ui, sans-serif';
+      ctx.fillText(jog.nome.toUpperCase(), px + pW / 2, py + pH / 2 + 10);
 
       ctx.fillStyle = '#34d399';
-      ctx.font = '800 17px system-ui, sans-serif';
-      ctx.fillText(`${jog.pontos} pts`, px + pW / 2, py + pH - 18);
+      ctx.font = '800 19px system-ui, sans-serif';
+      ctx.fillText(`${jog.pontos} pts`, px + pW / 2, py + pH - 22);
     });
     ctx.restore();
 
-    // 5. Rodapé / Patrocinadores
-    const spY = 1158;
-    const spH = 148;
-    ctx.save();
-    ctx.fillStyle = 'rgba(255,255,255,0.96)';
-    ctx.beginPath();
-    ctx.roundRect(56, spY, W - 112, spH, 18);
-    ctx.fill();
-    ctx.strokeStyle = '#10b981';
-    ctx.lineWidth = 2.5;
-    ctx.stroke();
-
-    ctx.fillStyle = '#064e3b';
-    ctx.font = '900 15px system-ui, sans-serif';
-    ctx.fillText('PATROCINADORES OFICIAIS • ARENA SINPROVENFS', W / 2, spY + 26);
-
-    if (patrocinadoresCarregadosImgs.length > 0) {
-      const count = patrocinadoresCarregadosImgs.length;
-      const innerW = W - 160;
-      const slotW = innerW / count;
-      patrocinadoresCarregadosImgs.forEach((img, index) => {
-        const ratio = Math.min((slotW - 24) / img.width, 86 / img.height);
-        const w = img.width * ratio;
-        const h = img.height * ratio;
-        const x = 80 + slotW * index + (slotW - w) / 2;
-        const y = spY + 40 + (86 - h) / 2;
-        ctx.drawImage(img, x, y, w, h);
-      });
-    } else {
-      ctx.fillStyle = '#047857';
-      ctx.font = '800 22px system-ui, sans-serif';
-      ctx.fillText('ARENA SINPROVENFS • TEMPORADA 2026', W / 2, spY + 95);
-    }
-    ctx.restore();
+    // 5. Rodapé discreto
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(167, 243, 208, 0.75)';
+    ctx.font = '700 18px system-ui, sans-serif';
+    ctx.fillText('ARENA SINPROVENFS • PAINEL OFICIAL DE PRÊMIOS 2026', W / 2, 1308);
 
     return canvas;
   };
@@ -1318,6 +1520,12 @@ export default function App() {
               Visão Geral
             </button>
             <button 
+              onClick={() => setAba('torneio')}
+              className={`px-3 py-1.5 rounded-lg transition-all ${aba === 'torneio' ? 'bg-gradient-to-r from-orange-500 to-amber-400 text-slate-950 shadow-md font-black' : 'text-orange-300 hover:text-white border border-orange-500/40'}`}
+            >
+              🏆 Torneio 2026
+            </button>
+            <button 
               onClick={() => setAba('jogos')}
               className={`px-3 py-1.5 rounded-lg transition-all ${aba === 'jogos' ? 'bg-teal-500 text-slate-950 shadow-md font-bold' : 'text-emerald-200/70 hover:text-white'}`}
             >
@@ -1351,7 +1559,7 @@ export default function App() {
               onClick={() => setAba('historico')}
               className={`px-3 py-1.5 rounded-lg transition-all ${aba === 'historico' ? 'bg-purple-600 text-white shadow-md font-bold' : 'text-emerald-200/70 hover:text-white'}`}
             >
-              🏆 Histórico
+              Histórico
             </button>
             <button 
               onClick={() => { resetForm(); setAba('cadastrar'); }}
@@ -1361,6 +1569,281 @@ export default function App() {
             </button>
           </div>
         </header>
+
+        {/* ==================== NOVA ABA: TORNEIO 2026 ==================== */}
+        {aba === 'torneio' && (
+          <div className="space-y-6">
+            <div className="bg-[#02130e] p-4 sm:p-6 rounded-2xl border-2 border-orange-500/40 shadow-2xl flex flex-col sm:flex-row justify-between items-center gap-3">
+              <div>
+                <span className="text-[10px] font-black uppercase tracking-widest bg-orange-500/20 text-orange-300 px-2.5 py-0.5 rounded-full border border-orange-500/40">
+                  30 min / jogo • Atualização em tempo real
+                </span>
+                <h2 className="text-2xl sm:text-3xl font-black text-white mt-1">
+                  🏆 TORNEIO ARENA <span className="text-amber-400">SINPROVENFS 2026</span>
+                </h2>
+                <p className="text-emerald-200/70 text-xs">
+                  Clique em qualquer partida para lançar os gols por jogador. A tabela, semifinais, final e artilharia atualizam automaticamente.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={resetarTorneio}
+                className="bg-red-500/20 hover:bg-red-600 text-red-300 hover:text-white border border-red-500/40 text-xs font-bold px-3.5 py-2 rounded-xl transition-all"
+              >
+                🔄 Zerar Torneio
+              </button>
+            </div>
+
+            {torneioStats.campeao && (
+              <div className="bg-gradient-to-r from-amber-500/20 via-yellow-400/25 to-amber-500/20 border-2 border-amber-400 p-5 rounded-2xl text-center shadow-2xl">
+                <p className="text-xs font-black uppercase tracking-widest text-amber-300">👑 GRANDE CAMPEÃO DO TORNEIO 2026</p>
+                <p className="text-3xl sm:text-4xl font-black text-white mt-1">{torneioStats.campeao}</p>
+              </div>
+            )}
+
+            {/* Tabelas de Classificação: Grupo A e Grupo B */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              {[
+                { titulo: 'GRUPO A', dados: torneioStats.grupoA, cor: 'text-orange-400', borda: 'border-orange-500/40' },
+                { titulo: 'GRUPO B', dados: torneioStats.grupoB, cor: 'text-blue-400', borda: 'border-blue-500/40' }
+              ].map((g) => (
+                <div key={g.titulo} className={`bg-[#02130e] p-4 rounded-2xl border ${g.borda} shadow-xl`}>
+                  <h3 className={`text-lg font-black ${g.cor} mb-3 flex items-center justify-between`}>
+                    <span>{g.titulo}</span>
+                    <span className="text-[10px] text-emerald-300 font-bold uppercase">Top 2 vão para a Semifinal</span>
+                  </h3>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                      <thead>
+                        <tr className="border-b border-emerald-800 text-[10px] font-black uppercase text-emerald-400">
+                          <th className="py-2 pr-2">#</th>
+                          <th className="py-2 pr-2">Time</th>
+                          <th className="py-2 text-center">PTS</th>
+                          <th className="py-2 text-center">J</th>
+                          <th className="py-2 text-center">V</th>
+                          <th className="py-2 text-center">E</th>
+                          <th className="py-2 text-center">D</th>
+                          <th className="py-2 text-center">GP</th>
+                          <th className="py-2 text-center">GC</th>
+                          <th className="py-2 text-center">SG</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-emerald-900/50">
+                        {g.dados.map((t, idx) => (
+                          <tr key={t.nome} className={idx < 2 ? 'bg-emerald-900/20' : ''}>
+                            <td className="py-2 pr-2 font-black text-amber-300">{idx + 1}º</td>
+                            <td className="py-2 pr-2 font-extrabold text-white whitespace-nowrap">{t.nome}</td>
+                            <td className="py-2 text-center font-black text-emerald-400">{t.pts}</td>
+                            <td className="py-2 text-center text-emerald-100">{t.j}</td>
+                            <td className="py-2 text-center text-emerald-100">{t.v}</td>
+                            <td className="py-2 text-center text-emerald-100">{t.e}</td>
+                            <td className="py-2 text-center text-emerald-100">{t.d}</td>
+                            <td className="py-2 text-center text-emerald-100">{t.gp}</td>
+                            <td className="py-2 text-center text-red-300">{t.gc}</td>
+                            <td className="py-2 text-center font-bold text-teal-300">{t.sg > 0 ? `+${t.sg}` : t.sg}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Tabela de Jogos + Lançamento Rápido de Gols */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+              <div className="lg:col-span-8 bg-[#02130e] p-4 rounded-2xl border border-emerald-800 space-y-3">
+                <h3 className="text-lg font-black text-amber-300 mb-2">📅 Tabela de Jogos (Clique para lançar gols)</h3>
+                <div className="space-y-2.5">
+                  {TORNEIO_JOGOS_BASE.map((j) => {
+                    let tA = j.timeA;
+                    let tB = j.timeB;
+                    if (j.id === 's1') { tA = torneioStats.semi1TimeA; tB = torneioStats.semi1TimeB; }
+                    if (j.id === 's2') { tA = torneioStats.semi2TimeA; tB = torneioStats.semi2TimeB; }
+                    if (j.id === 'f1') { tA = torneioStats.finalTimeA; tB = torneioStats.finalTimeB; }
+
+                    const d = torneioDados[j.id] || { golsA: {}, golsB: {}, encerrado: false, penaltisA: '', penaltisB: '' };
+                    const gA = somarGols(d.golsA);
+                    const gB = somarGols(d.golsB);
+                    const aberto = jogoTorneioAberto === j.id;
+                    const isFinal = j.id === 'f1';
+                    const isSemi = j.id.startsWith('s');
+                    const podeEditar = Boolean(TORNEIO_TIMES[tA] && TORNEIO_TIMES[tB]);
+
+                    return (
+                      <div
+                        key={j.id}
+                        className={`rounded-xl border transition-all overflow-hidden ${
+                          isFinal
+                            ? 'border-amber-400/80 bg-amber-950/20'
+                            : isSemi
+                            ? 'border-teal-500/50 bg-teal-950/20'
+                            : 'border-emerald-800 bg-emerald-950/40'
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => podeEditar && setJogoTorneioAberto(aberto ? null : j.id)}
+                          className="w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-white/5 transition-colors"
+                        >
+                          <div className="flex items-center gap-2 w-20 flex-shrink-0">
+                            <span className="font-black text-amber-300 text-xs sm:text-sm">{j.horario}</span>
+                          </div>
+
+                          <div className="flex-1 flex items-center justify-center gap-2 min-w-0">
+                            <span className="font-black text-white text-xs sm:text-sm text-right truncate flex-1">{tA}</span>
+                            <div className="flex items-center gap-1.5 bg-[#010a07] px-2.5 py-1 rounded-lg border border-emerald-800 flex-shrink-0">
+                              <span className="font-black text-base text-white">{gA}</span>
+                              <span className="text-[10px] font-bold text-amber-400">X</span>
+                              <span className="font-black text-base text-white">{gB}</span>
+                            </div>
+                            <span className="font-black text-white text-xs sm:text-sm text-left truncate flex-1">{tB}</span>
+                          </div>
+
+                          <div className="flex items-center gap-1.5 flex-shrink-0">
+                            <span className={`text-[9px] sm:text-[10px] font-black px-2 py-0.5 rounded uppercase ${
+                              isFinal ? 'bg-amber-400 text-slate-950' : isSemi ? 'bg-teal-500 text-slate-950' : 'bg-emerald-800 text-emerald-100'
+                            }`}>
+                              {j.fase}
+                            </span>
+                            {d.encerrado && (
+                              <span className="text-[10px] font-black text-emerald-400" title="Jogo encerrado">✔</span>
+                            )}
+                          </div>
+                        </button>
+
+                        {aberto && podeEditar && (
+                          <div className="border-t border-emerald-800/80 p-3 bg-[#010c09] space-y-3">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                              {[
+                                { lado: 'A', time: tA, gols: d.golsA },
+                                { lado: 'B', time: tB, gols: d.golsB }
+                              ].map(({ lado, time, gols }) => (
+                                <div key={lado} className="bg-emerald-950/50 p-2.5 rounded-xl border border-emerald-800 space-y-1.5">
+                                  <p className="font-black text-xs text-amber-300 uppercase border-b border-emerald-800/60 pb-1">
+                                    {time}
+                                  </p>
+                                  <div className="space-y-1 max-h-52 overflow-y-auto">
+                                    {[...TORNEIO_TIMES[time].elenco, 'Gol Contra'].map((jog) => (
+                                      <div key={jog} className="flex items-center justify-between text-xs bg-[#02130e] px-2 py-1 rounded-lg">
+                                        <span className="font-bold text-emerald-100 truncate">{jog}</span>
+                                        <div className="flex items-center gap-1.5">
+                                          <button
+                                            type="button"
+                                            onClick={() => alterarGolTorneio(j.id, lado, jog, -1)}
+                                            className="w-6 h-6 rounded bg-emerald-950 text-white font-black hover:bg-red-700"
+                                          >
+                                            -
+                                          </button>
+                                          <span className="w-4 text-center font-black text-amber-300">{gols?.[jog] || 0}</span>
+                                          <button
+                                            type="button"
+                                            onClick={() => alterarGolTorneio(j.id, lado, jog, 1)}
+                                            className="w-6 h-6 rounded bg-emerald-500 text-slate-950 font-black hover:bg-emerald-400"
+                                          >
+                                            +
+                                          </button>
+                                        </div>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+
+                            {(isSemi || isFinal) && gA === gB && (
+                              <div className="bg-amber-950/30 border border-amber-500/40 p-2.5 rounded-xl flex flex-wrap items-center justify-center gap-3 text-xs">
+                                <span className="font-black text-amber-300">Pênaltis (em caso de empate):</span>
+                                <input
+                                  type="number"
+                                  min="0"
+                                  placeholder={tA}
+                                  value={d.penaltisA}
+                                  onChange={(e) => setTorneioDados(prev => ({ ...prev, [j.id]: { ...prev[j.id], penaltisA: e.target.value } }))}
+                                  className="w-20 bg-[#02130e] border border-amber-500/50 text-white text-center font-black p-1 rounded"
+                                />
+                                <span className="text-amber-400 font-black">X</span>
+                                <input
+                                  type="number"
+                                  min="0"
+                                  placeholder={tB}
+                                  value={d.penaltisB}
+                                  onChange={(e) => setTorneioDados(prev => ({ ...prev, [j.id]: { ...prev[j.id], penaltisB: e.target.value } }))}
+                                  className="w-20 bg-[#02130e] border border-amber-500/50 text-white text-center font-black p-1 rounded"
+                                />
+                              </div>
+                            )}
+
+                            <div className="flex justify-end gap-2">
+                              <button
+                                type="button"
+                                onClick={() => toggleEncerrarJogoTorneio(j.id)}
+                                className={`px-4 py-1.5 rounded-lg font-black text-xs transition-all ${
+                                  d.encerrado
+                                    ? 'bg-slate-700 text-white hover:bg-slate-600'
+                                    : 'bg-emerald-500 text-slate-950 hover:bg-emerald-400'
+                                }`}
+                              >
+                                {d.encerrado ? '↩ Reabrir Partida' : '✅ Encerrar e Contabilizar na Tabela'}
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Artilharia do Torneio */}
+              <div className="lg:col-span-4 bg-[#02130e] p-4 rounded-2xl border border-red-500/40 shadow-xl">
+                <h3 className="text-lg font-black text-red-400 mb-1">⚽ Artilharia do Torneio</h3>
+                <p className="text-[11px] text-emerald-200/60 mb-3">Atualizada automaticamente conforme os gols são lançados</p>
+                {torneioStats.artilharia.length === 0 ? (
+                  <p className="text-xs text-emerald-200/60 text-center py-6 bg-emerald-950/30 rounded-xl border border-emerald-900">
+                    Nenhum gol lançado ainda no torneio.
+                  </p>
+                ) : (
+                  <div className="space-y-1.5 max-h-[500px] overflow-y-auto">
+                    {torneioStats.artilharia.map((art, i) => (
+                      <div key={`${art.nome}-${art.time}`} className="flex items-center justify-between bg-emerald-950/50 px-3 py-2 rounded-xl border border-emerald-900 text-xs">
+                        <div className="min-w-0">
+                          <p className="font-extrabold text-white truncate">
+                            {i === 0 ? '👑 ' : `#${i + 1} `}{art.nome}
+                          </p>
+                          <p className="text-[10px] text-emerald-300/70 truncate">{art.time}</p>
+                        </div>
+                        <span className="bg-red-600 text-white font-black px-2.5 py-0.5 rounded-full text-xs">
+                          {art.gols} {art.gols === 1 ? 'gol' : 'gols'}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Elencos Oficiais */}
+            <div className="bg-[#02130e] p-4 rounded-2xl border border-emerald-800 space-y-3">
+              <h3 className="text-base font-black text-emerald-300">👥 Elencos Oficiais • Draft por Potes</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {Object.entries(TORNEIO_TIMES).map(([nome, info]) => (
+                  <div key={nome} className={`p-3 rounded-xl border ${info.cor}`}>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="font-black text-white text-sm">{nome}</span>
+                      <span className={`text-[10px] font-black px-2 py-0.5 rounded ${info.badge}`}>
+                        GRUPO {info.grupo}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-emerald-100/90 leading-relaxed">
+                      {info.elenco.join(' • ')}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
 
         {aba === 'geral' && (
           <>
@@ -1731,7 +2214,6 @@ export default function App() {
 
           return (
             <div className="bg-[#02130e] p-5 sm:p-8 rounded-2xl border-2 border-amber-500/40 shadow-2xl space-y-8">
-              {/* Cabeçalho + Botões de Print */}
               <div className="text-center space-y-2 border-b border-emerald-900/80 pb-5">
                 <span className="inline-block bg-amber-400/20 text-amber-300 border border-amber-400/50 text-[11px] font-black uppercase tracking-widest px-3 py-1 rounded-full">
                   🏆 Encerramento da Temporada 2026
@@ -1761,7 +2243,6 @@ export default function App() {
                 </div>
               </div>
 
-              {/* 3 PRÊMIOS INDIVIDUAIS */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                 <div className="bg-gradient-to-b from-emerald-900/60 to-[#031d15] p-5 rounded-2xl border-2 border-emerald-500/60 text-center shadow-xl flex flex-col justify-between">
                   <div>
@@ -1775,9 +2256,7 @@ export default function App() {
                   </div>
                   <div className="my-4 space-y-1">
                     {campeoesMangabeira.map(c => (
-                      <p key={c.nome} className="text-2xl font-black text-white">
-                        {c.nome}
-                      </p>
+                      <p key={c.nome} className="text-2xl font-black text-white">{c.nome}</p>
                     ))}
                   </div>
                   <div className="bg-emerald-950/90 py-2 rounded-xl border border-emerald-700/50">
@@ -1797,9 +2276,7 @@ export default function App() {
                   </div>
                   <div className="my-4 space-y-1">
                     {campeoesBrocador.map(c => (
-                      <p key={c.nome} className="text-2xl font-black text-white">
-                        {c.nome}
-                      </p>
+                      <p key={c.nome} className="text-2xl font-black text-white">{c.nome}</p>
                     ))}
                   </div>
                   <div className="bg-red-950/70 py-2 rounded-xl border border-red-800/60">
@@ -1830,7 +2307,6 @@ export default function App() {
                 </div>
               </div>
 
-              {/* SELEÇÃO DO ANO */}
               <div className="bg-emerald-950/50 p-5 sm:p-6 rounded-2xl border-2 border-teal-500/40 space-y-5">
                 <div className="text-center">
                   <h3 className="text-xl sm:text-2xl font-black text-teal-300 tracking-wide">
@@ -2425,9 +2901,6 @@ export default function App() {
                           >
                             📱 Abrir Foto em Tela Cheia (Celular / iPhone)
                           </button>
-                          <p className="text-[10px] text-emerald-200/60 text-center">
-                            No iPhone ou se abrir pelo WhatsApp, toque no botão verde acima, segure o dedo na foto e escolha <strong>"Salvar na Galeria"</strong>.
-                          </p>
                         </div>
                       </div>
 
