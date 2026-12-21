@@ -229,22 +229,26 @@ export default function App() {
   const [historico, setHistorico] = useState([]);
   const [dataSelecionada, setDataSelecionada] = useState('');
 
-  // Estado do Torneio 2026 (salvo automaticamente no navegador)
-  const [torneioDados, setTorneioDados] = useState(() => {
-    try {
-      const salvo = localStorage.getItem('torneio_sinprovenfs_2026');
-      return salvo ? JSON.parse(salvo) : criarEstadoInicialTorneio();
-    } catch {
-      return criarEstadoInicialTorneio();
-    }
-  });
+  // Estado do Torneio 2026 (sincronizado em tempo real no Firebase Firestore)
+  const [torneioDados, setTorneioDados] = useState(criarEstadoInicialTorneio());
   const [jogoTorneioAberto, setJogoTorneioAberto] = useState(null);
 
   useEffect(() => {
-    try {
-      localStorage.setItem('torneio_sinprovenfs_2026', JSON.stringify(torneioDados));
-    } catch {}
-  }, [torneioDados]);
+    const unsub = onSnapshot(doc(db, "torneio", "2026"), (snapshot) => {
+      if (snapshot.exists()) {
+        setTorneioDados({ ...criarEstadoInicialTorneio(), ...snapshot.data() });
+      }
+    });
+    return () => unsub();
+  }, []);
+
+  const salvarTorneioNoBanco = (novosDados) => {
+    setTorneioDados(novosDados);
+    setDoc(doc(db, "torneio", "2026"), novosDados).catch((err) => {
+      console.error("Erro ao salvar torneio no Firestore:", err);
+      alert("Erro ao sincronizar o Torneio na nuvem.");
+    });
+  };
 
   // Banco de Patrocinadores no Firestore
   const [patrocinadoresBanco, setPatrocinadoresBanco] = useState([]);
@@ -1057,49 +1061,47 @@ export default function App() {
   const { mangabeira: rankingMangabeira, brocador: rankingBrocador, cesar: rankingCesar } = calcularRankings();
 
   // ======================================================
-  // CÁLCULOS DINÂMICOS DO TORNEIO 2026
+  // CÁLCULOS DINÂMICOS DO TORNEIO 2026 (FIRESTORE)
   // ======================================================
   const somarMapa = (mapa) => Object.values(mapa || {}).reduce((acc, v) => acc + (Number(v) || 0), 0);
 
   const alterarStatTorneio = (jogoId, tipo, lado, jogador, delta) => {
     if (!autenticado) return;
-    const campo = `${tipo}${lado}`; // ex: golsA, amarelosB, vermelhosA
-    setTorneioDados(prev => {
-      const atual = prev[jogoId] || {
-        golsA: {}, golsB: {},
-        amarelosA: {}, amarelosB: {},
-        vermelhosA: {}, vermelhosB: {},
-        encerrado: false, penaltisA: '', penaltisB: ''
-      };
-      const novoVal = Math.max(0, (atual[campo]?.[jogador] || 0) + delta);
-      return {
-        ...prev,
-        [jogoId]: {
-          ...atual,
-          [campo]: {
-            ...atual[campo],
-            [jogador]: novoVal
-          }
+    const campo = `${tipo}${lado}`;
+    const atual = torneioDados[jogoId] || {
+      golsA: {}, golsB: {},
+      amarelosA: {}, amarelosB: {},
+      vermelhosA: {}, vermelhosB: {},
+      encerrado: false, penaltisA: '', penaltisB: ''
+    };
+    const novoVal = Math.max(0, (atual[campo]?.[jogador] || 0) + delta);
+    salvarTorneioNoBanco({
+      ...torneioDados,
+      [jogoId]: {
+        ...atual,
+        [campo]: {
+          ...atual[campo],
+          [jogador]: novoVal
         }
-      };
+      }
     });
   };
 
   const toggleEncerrarJogoTorneio = (jogoId) => {
     if (!autenticado) return;
-    setTorneioDados(prev => ({
-      ...prev,
+    salvarTorneioNoBanco({
+      ...torneioDados,
       [jogoId]: {
-        ...prev[jogoId],
-        encerrado: !prev[jogoId]?.encerrado
+        ...torneioDados[jogoId],
+        encerrado: !torneioDados[jogoId]?.encerrado
       }
-    }));
+    });
   };
 
   const resetarTorneio = () => {
     if (!autenticado) return;
     if (window.confirm('Tem certeza que deseja zerar todos os placares e cartões do Torneio 2026?')) {
-      setTorneioDados(criarEstadoInicialTorneio());
+      salvarTorneioNoBanco(criarEstadoInicialTorneio());
       setJogoTorneioAberto(null);
     }
   };
@@ -1126,13 +1128,11 @@ export default function App() {
       const cvA = somarMapa(d.vermelhosA);
       const cvB = somarMapa(d.vermelhosB);
 
-      // Cartões somam imediatamente na tabela
       tabela[j.timeA].ca += caA;
       tabela[j.timeA].cv += cvA;
       tabela[j.timeB].ca += caB;
       tabela[j.timeB].cv += cvB;
 
-      // Pontos e gols somam quando encerrado OU assim que houver algum gol lançado
       const temPlacar = gA > 0 || gB > 0;
       if (d.encerrado || temPlacar) {
         const tA = tabela[j.timeA];
@@ -1167,14 +1167,6 @@ export default function App() {
       });
     });
 
-    // Critério de desempate:
-    // 1. Pontos (maior)
-    // 2. Vitórias (maior)
-    // 3. Saldo de gols (maior)
-    // 4. Gols pró (maior)
-    // 5. Gols contra (menor)
-    // 6. Cartões amarelos (menor)
-    // 7. Cartões vermelhos (menor)
     const ordenarGrupo = (g) => Object.values(tabela)
       .filter(t => t.grupo === g)
       .sort((a, b) =>
@@ -1193,7 +1185,6 @@ export default function App() {
     const jogosGrupoAEncerrados = TORNEIO_JOGOS_BASE.filter(j => j.fase === 'GRUPO A').every(j => torneioDados[j.id]?.encerrado);
     const jogosGrupoBEncerrados = TORNEIO_JOGOS_BASE.filter(j => j.fase === 'GRUPO B').every(j => torneioDados[j.id]?.encerrado);
 
-    // Preenche automaticamente as semifinais com os classificados atuais (1º x 2º)
     const semi1TimeA = grupoA[0]?.nome || '1º Grupo A';
     const semi1TimeB = grupoB[1]?.nome || '2º Grupo B';
     const semi2TimeA = grupoB[0]?.nome || '1º Grupo B';
@@ -1611,7 +1602,7 @@ export default function App() {
             <div className="bg-[#02130e] p-4 sm:p-6 rounded-2xl border-2 border-orange-500/40 shadow-2xl flex flex-col sm:flex-row justify-between items-center gap-3">
               <div>
                 <span className="text-[10px] font-black uppercase tracking-widest bg-orange-500/20 text-orange-300 px-2.5 py-0.5 rounded-full border border-orange-500/40">
-                  30 min / jogo • Atualização em tempo real
+                  30 min / jogo • Sincronizado ao vivo
                 </span>
                 <h2 className="text-2xl sm:text-3xl font-black text-white mt-1">
                   🏆 TORNEIO ARENA <span className="text-amber-400">SINPROVENFS 2026</span>
@@ -1789,13 +1780,11 @@ export default function App() {
                                       <div key={jog} className="flex items-center justify-between text-xs bg-[#02130e] px-2 py-1 rounded-lg gap-1">
                                         <span className="font-bold text-emerald-100 truncate flex-1">{jog}</span>
                                         <div className="flex items-center gap-2 flex-shrink-0">
-                                          {/* Gols */}
                                           <div className="flex items-center gap-0.5">
                                             <button type="button" onClick={() => alterarStatTorneio(j.id, 'gols', lado, jog, -1)} className="w-5 h-5 rounded bg-emerald-950 text-white font-black text-[10px] hover:bg-red-700">-</button>
                                             <span className="w-4 text-center font-black text-white text-[11px]">{gols?.[jog] || 0}</span>
                                             <button type="button" onClick={() => alterarStatTorneio(j.id, 'gols', lado, jog, 1)} className="w-5 h-5 rounded bg-emerald-500 text-slate-950 font-black text-[10px] hover:bg-emerald-400">+</button>
                                           </div>
-                                          {/* Amarelo */}
                                           {jog !== 'Gol Contra' && (
                                             <div className="flex items-center gap-0.5">
                                               <button type="button" onClick={() => alterarStatTorneio(j.id, 'amarelos', lado, jog, -1)} className="w-5 h-5 rounded bg-yellow-950 text-yellow-200 font-black text-[10px]">-</button>
@@ -1803,7 +1792,6 @@ export default function App() {
                                               <button type="button" onClick={() => alterarStatTorneio(j.id, 'amarelos', lado, jog, 1)} className="w-5 h-5 rounded bg-yellow-400 text-slate-950 font-black text-[10px]">+</button>
                                             </div>
                                           )}
-                                          {/* Vermelho */}
                                           {jog !== 'Gol Contra' && (
                                             <div className="flex items-center gap-0.5">
                                               <button type="button" onClick={() => alterarStatTorneio(j.id, 'vermelhos', lado, jog, -1)} className="w-5 h-5 rounded bg-red-950 text-red-200 font-black text-[10px]">-</button>
@@ -1827,7 +1815,7 @@ export default function App() {
                                   min="0"
                                   placeholder={tA}
                                   value={d.penaltisA}
-                                  onChange={(e) => setTorneioDados(prev => ({ ...prev, [j.id]: { ...prev[j.id], penaltisA: e.target.value } }))}
+                                  onChange={(e) => salvarTorneioNoBanco({ ...torneioDados, [j.id]: { ...torneioDados[j.id], penaltisA: e.target.value } })}
                                   className="w-24 bg-[#02130e] border border-amber-500/50 text-white text-center font-black p-1 rounded"
                                 />
                                 <span className="text-amber-400 font-black">X</span>
@@ -1836,7 +1824,7 @@ export default function App() {
                                   min="0"
                                   placeholder={tB}
                                   value={d.penaltisB}
-                                  onChange={(e) => setTorneioDados(prev => ({ ...prev, [j.id]: { ...prev[j.id], penaltisB: e.target.value } }))}
+                                  onChange={(e) => salvarTorneioNoBanco({ ...torneioDados, [j.id]: { ...torneioDados[j.id], penaltisB: e.target.value } })}
                                   className="w-24 bg-[#02130e] border border-amber-500/50 text-white text-center font-black p-1 rounded"
                                 />
                               </div>
