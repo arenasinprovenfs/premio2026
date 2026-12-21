@@ -71,8 +71,10 @@ const dadosCesarBase = [
 ];
 
 // ======================================================
-// DADOS OFICIAIS DO TORNEIO ARENA SINPROVENFS 2026
+// DADOS OFICIAIS DO TORNEIO ARENA SINPROVENFS
 // ======================================================
+const TORNEIO_ANOS = ['2026', '2027'];
+
 const TORNEIO_TIMES = {
   "OLIMPO": {
     grupo: "A",
@@ -225,26 +227,30 @@ const otimizarLogoParaBanco = (file) => {
 
 export default function App() {
   const [aba, setAba] = useState('geral');
+  const [anoTorneio, setAnoTorneio] = useState('2026');
   const [subAbaAdmin, setSubAbaAdmin] = useState('sumula');
   const [historico, setHistorico] = useState([]);
   const [dataSelecionada, setDataSelecionada] = useState('');
 
-  // Estado do Torneio 2026 (sincronizado em tempo real no Firebase Firestore)
+  // Estado do Torneio (sincronizado em tempo real no Firebase Firestore por ano)
   const [torneioDados, setTorneioDados] = useState(criarEstadoInicialTorneio());
   const [jogoTorneioAberto, setJogoTorneioAberto] = useState(null);
 
   useEffect(() => {
-    const unsub = onSnapshot(doc(db, "torneio", "2026"), (snapshot) => {
+    setJogoTorneioAberto(null);
+    const unsub = onSnapshot(doc(db, "torneio", anoTorneio), (snapshot) => {
       if (snapshot.exists()) {
         setTorneioDados({ ...criarEstadoInicialTorneio(), ...snapshot.data() });
+      } else {
+        setTorneioDados(criarEstadoInicialTorneio());
       }
     });
     return () => unsub();
-  }, []);
+  }, [anoTorneio]);
 
   const salvarTorneioNoBanco = (novosDados) => {
     setTorneioDados(novosDados);
-    setDoc(doc(db, "torneio", "2026"), novosDados).catch((err) => {
+    setDoc(doc(db, "torneio", anoTorneio), novosDados).catch((err) => {
       console.error("Erro ao salvar torneio no Firestore:", err);
       alert("Erro ao sincronizar o Torneio na nuvem.");
     });
@@ -1061,7 +1067,7 @@ export default function App() {
   const { mangabeira: rankingMangabeira, brocador: rankingBrocador, cesar: rankingCesar } = calcularRankings();
 
   // ======================================================
-  // CÁLCULOS DINÂMICOS DO TORNEIO 2026 (FIRESTORE)
+  // CÁLCULOS DINÂMICOS DO TORNEIO (FIRESTORE)
   // ======================================================
   const somarMapa = (mapa) => Object.values(mapa || {}).reduce((acc, v) => acc + (Number(v) || 0), 0);
 
@@ -1100,7 +1106,7 @@ export default function App() {
 
   const resetarTorneio = () => {
     if (!autenticado) return;
-    if (window.confirm('Tem certeza que deseja zerar todos os placares e cartões do Torneio 2026?')) {
+    if (window.confirm(`Tem certeza que deseja zerar todos os placares e cartões da Edição ${anoTorneio}?`)) {
       salvarTorneioNoBanco(criarEstadoInicialTorneio());
       setJogoTorneioAberto(null);
     }
@@ -1579,7 +1585,7 @@ export default function App() {
               onClick={() => setAba('torneio')}
               className={`px-3 py-1.5 rounded-lg transition-all ${aba === 'torneio' ? 'bg-gradient-to-r from-orange-500 to-amber-400 text-slate-950 shadow-md font-black' : 'text-orange-300 hover:text-white border border-orange-500/40'}`}
             >
-              🏆 Torneio 2026
+              🏆 Torneio
             </button>
             <button 
               onClick={() => setAba('historico')}
@@ -1596,16 +1602,35 @@ export default function App() {
           </div>
         </header>
 
-        {/* ==================== ABA: TORNEIO 2026 ==================== */}
+        {/* ==================== ABA: TORNEIO ==================== */}
         {aba === 'torneio' && (
           <div className="space-y-6">
+            {/* Sub-abas por ano */}
+            <div className="flex flex-wrap items-center gap-2 bg-[#02130e] p-2 rounded-xl border border-orange-500/30">
+              <span className="text-[11px] font-black uppercase text-orange-300 px-2">Selecione a Edição:</span>
+              {TORNEIO_ANOS.map((ano) => (
+                <button
+                  key={ano}
+                  type="button"
+                  onClick={() => setAnoTorneio(ano)}
+                  className={`px-4 py-1.5 rounded-lg text-xs font-black transition-all ${
+                    anoTorneio === ano
+                      ? 'bg-orange-500 text-slate-950 shadow'
+                      : 'text-orange-200/70 hover:text-white bg-emerald-950/60'
+                  }`}
+                >
+                  Edição {ano}
+                </button>
+              ))}
+            </div>
+
             <div className="bg-[#02130e] p-4 sm:p-6 rounded-2xl border-2 border-orange-500/40 shadow-2xl flex flex-col sm:flex-row justify-between items-center gap-3">
               <div>
                 <span className="text-[10px] font-black uppercase tracking-widest bg-orange-500/20 text-orange-300 px-2.5 py-0.5 rounded-full border border-orange-500/40">
                   30 min / jogo • Sincronizado ao vivo
                 </span>
                 <h2 className="text-2xl sm:text-3xl font-black text-white mt-1">
-                  🏆 TORNEIO ARENA <span className="text-amber-400">SINPROVENFS 2026</span>
+                  🏆 TORNEIO ARENA <span className="text-amber-400">SINPROVENFS {anoTorneio}</span>
                 </h2>
                 <p className="text-emerald-200/70 text-xs">
                   {autenticado
@@ -1619,7 +1644,7 @@ export default function App() {
                   onClick={resetarTorneio}
                   className="bg-red-500/20 hover:bg-red-600 text-red-300 hover:text-white border border-red-500/40 text-xs font-bold px-3.5 py-2 rounded-xl transition-all"
                 >
-                  🔄 Zerar Torneio
+                  🔄 Zerar Edição {anoTorneio}
                 </button>
               ) : (
                 <button
@@ -1634,7 +1659,7 @@ export default function App() {
 
             {torneioStats.campeao && (
               <div className="bg-gradient-to-r from-amber-500/20 via-yellow-400/25 to-amber-500/20 border-2 border-amber-400 p-5 rounded-2xl text-center shadow-2xl">
-                <p className="text-xs font-black uppercase tracking-widest text-amber-300">👑 GRANDE CAMPEÃO DO TORNEIO 2026</p>
+                <p className="text-xs font-black uppercase tracking-widest text-amber-300">👑 GRANDE CAMPEÃO DO TORNEIO {anoTorneio}</p>
                 <p className="text-3xl sm:text-4xl font-black text-white mt-1">{torneioStats.campeao}</p>
               </div>
             )}
@@ -1694,7 +1719,7 @@ export default function App() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
               <div className="lg:col-span-8 bg-[#02130e] p-4 rounded-2xl border border-emerald-800 space-y-3">
                 <h3 className="text-lg font-black text-amber-300 mb-2">
-                  {autenticado ? '📅 Tabela de Jogos (Clique para lançar gols e cartões)' : '📅 Tabela de Jogos'}
+                  {autenticado ? `📅 Tabela de Jogos ${anoTorneio} (Clique para lançar gols e cartões)` : `📅 Tabela de Jogos ${anoTorneio}`}
                 </h3>
                 <div className="space-y-2.5">
                   {TORNEIO_JOGOS_BASE.map((j) => {
@@ -1852,11 +1877,11 @@ export default function App() {
               </div>
 
               <div className="lg:col-span-4 bg-[#02130e] p-4 rounded-2xl border border-red-500/40 shadow-xl">
-                <h3 className="text-lg font-black text-red-400 mb-1">⚽ Artilharia do Torneio</h3>
+                <h3 className="text-lg font-black text-red-400 mb-1">⚽ Artilharia {anoTorneio}</h3>
                 <p className="text-[11px] text-emerald-200/60 mb-3">Atualizada automaticamente conforme os gols são lançados</p>
                 {torneioStats.artilharia.length === 0 ? (
                   <p className="text-xs text-emerald-200/60 text-center py-6 bg-emerald-950/30 rounded-xl border border-emerald-900">
-                    Nenhum gol lançado ainda no torneio.
+                    Nenhum gol lançado ainda na Edição {anoTorneio}.
                   </p>
                 ) : (
                   <div className="space-y-1.5 max-h-[500px] overflow-y-auto">
@@ -1879,7 +1904,7 @@ export default function App() {
             </div>
 
             <div className="bg-[#02130e] p-4 rounded-2xl border border-emerald-800 space-y-3">
-              <h3 className="text-base font-black text-emerald-300">👥 Elencos Oficiais • Draft por Potes</h3>
+              <h3 className="text-base font-black text-emerald-300">👥 Elencos Oficiais • Draft por Potes ({anoTorneio})</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {Object.entries(TORNEIO_TIMES).map(([nome, info]) => (
                   <div key={nome} className={`p-3 rounded-xl border ${info.cor}`}>
@@ -2467,7 +2492,7 @@ export default function App() {
             {!autenticado ? (
               <form onSubmit={handleLogin} className="bg-[#02130e] p-6 rounded-2xl border border-amber-500/30 text-center space-y-4 max-w-md mx-auto">
                 <h3 className="text-lg font-black text-amber-300">🔐 Área Restrita do Administrador</h3>
-                <p className="text-emerald-200/70 text-xs">Digite a senha para cadastrar partidas, gerenciar o Torneio 2026, patrocinadores ou gerar artes oficiais.</p>
+                <p className="text-emerald-200/70 text-xs">Digite a senha para cadastrar partidas, gerenciar o Torneio, patrocinadores ou gerar artes oficiais.</p>
                 <input 
                   type="password" 
                   value={senhaInput} 
