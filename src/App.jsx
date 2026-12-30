@@ -2760,7 +2760,6 @@ export default function App() {
                   Dados calculados automaticamente a partir das súmulas registradas na temporada {temporadaJogos}
                 </p>
               </div>
-              <SeletorTemporadaPremios />
             </div>
 
             {estatisticas.totalPartidas === 0 ? (
@@ -3013,20 +3012,20 @@ export default function App() {
                       <thead className="sticky top-0 bg-emerald-950 text-[10px] font-black uppercase text-amber-300 border-b border-emerald-800">
                         <tr>
                           <th className="p-2">Dupla</th>
-                          <th className="p-2 text-center">Jogos</th>
-                          <th className="p-2 text-center">V / E / D</th>
-                          <th className="p-2 text-right">Aproveitamento</th>
+                          <th className="p-2 text-center whitespace-nowrap">J</th>
+                          <th className="p-2 text-center whitespace-nowrap">V/E/D</th>
+                          <th className="p-2 text-right whitespace-nowrap">Aprov.</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-emerald-900/40 text-xs">
                         {estatisticas.topDuplas.slice(0, 20).map(d => (
                           <tr key={d.dupla} className="hover:bg-emerald-900/20">
                             <td className="p-2 font-extrabold text-white">{d.dupla}</td>
-                            <td className="p-2 text-center text-emerald-200 font-bold">{d.jogos}</td>
-                            <td className="p-2 text-center text-emerald-300 font-bold">
-                              {d.vitorias}V / {d.empates}E / {d.derrotas}D
+                            <td className="p-2 text-center text-emerald-200 font-bold whitespace-nowrap">{d.jogos}</td>
+                            <td className="p-2 text-center text-emerald-300 font-bold whitespace-nowrap">
+                              {d.vitorias}/{d.empates}/{d.derrotas}
                             </td>
-                            <td className="p-2 text-right font-black text-amber-300">{d.aproveitamento}%</td>
+                            <td className="p-2 text-right font-black text-amber-300 whitespace-nowrap">{d.aproveitamento}%</td>
                           </tr>
                         ))}
                       </tbody>
