@@ -1859,18 +1859,20 @@ export default function App() {
 
         {aba === 'geral' && (
           <>
-            <div className="flex justify-center items-center mb-6">
-              <button
-                type="button"
-                onClick={() => {
-                  dispararFogosEChuvaPrata();
-                  setAba('campeoes');
-                }}
-                className="bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 hover:from-amber-300 hover:to-yellow-400 text-slate-950 font-black px-7 py-3 rounded-2xl shadow-xl shadow-amber-500/20 border-2 border-white/60 text-sm sm:text-base tracking-wide transition-all transform hover:scale-105 active:scale-95 flex items-center gap-2"
-              >
-                👑 CAMPEÕES {temporadaJogos} 🎆
-              </button>
-            </div>
+            {temporadaJogos !== '2027' && (
+              <div className="flex justify-center items-center mb-6">
+                <button
+                  type="button"
+                  onClick={() => {
+                    dispararFogosEChuvaPrata();
+                    setAba('campeoes');
+                  }}
+                  className="bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 hover:from-amber-300 hover:to-yellow-400 text-slate-950 font-black px-7 py-3 rounded-2xl shadow-xl shadow-amber-500/20 border-2 border-white/60 text-sm sm:text-base tracking-wide transition-all transform hover:scale-105 active:scale-95 flex items-center gap-2"
+                >
+                  👑 CAMPEÕES {temporadaJogos} 🎆
+                </button>
+              </div>
+            )}
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
               <div className="bg-emerald-950/70 p-4 rounded-2xl border border-emerald-600/30 shadow-lg relative overflow-hidden">
