@@ -1817,7 +1817,7 @@ export default function App() {
   return (
     <div className={`min-h-screen p-2 sm:p-6 font-sans flex flex-col justify-between relative transition-colors duration-500 ${
       temporadaJogos === '2027'
-        ? 'bg-[#081226] text-blue-50'
+        ? 'bg-[#0c0a09] text-stone-100'
         : 'bg-[#031d15] text-emerald-50'
     }`}>
       <canvas
@@ -1827,7 +1827,7 @@ export default function App() {
 
       <div>
         <header className={`mb-6 border-b pb-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-3 ${
-          temporadaJogos === '2027' ? 'border-sky-900/80' : 'border-emerald-900/80'
+          temporadaJogos === '2027' ? 'border-amber-500/30' : 'border-emerald-900/80'
         }`}>
           <div className="flex items-center gap-3">
             <img 
@@ -1840,7 +1840,7 @@ export default function App() {
                 ARENA SINPROVENFS
               </h1>
               <p className={`font-bold text-xs tracking-wider uppercase ${
-                temporadaJogos === '2027' ? 'text-sky-400' : 'text-emerald-400'
+                temporadaJogos === '2027' ? 'text-amber-400' : 'text-emerald-400'
               }`}>Painel Oficial de Prêmios {temporadaJogos}</p>
             </div>
           </div>
