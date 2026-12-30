@@ -232,6 +232,118 @@ export default function App() {
   const [historico, setHistorico] = useState([]);
   const [dataSelecionada, setDataSelecionada] = useState('');
 
+  // Efeito de Fogos e Chuva de Prata
+  const fogosCanvasRef = useRef(null);
+  const fogosAnimRef = useRef(null);
+
+  const dispararFogosEChuvaPrata = () => {
+    const canvas = fogosCanvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    if (fogosAnimRef.current) cancelAnimationFrame(fogosAnimRef.current);
+
+    const coresPrata = ['#ffffff', '#e2e8f0', '#cbd5e1', '#94a3b8', '#f8fafc', '#fde68a', '#fbbf24'];
+    const particulas = [];
+
+    // 1) Chuva de prata (tiras metálicas caindo do topo)
+    for (let i = 0; i < 160; i++) {
+      particulas.push({
+        tipo: 'prata',
+        x: Math.random() * canvas.width,
+        y: -Math.random() * canvas.height * 0.7,
+        vx: (Math.random() - 0.5) * 2.5,
+        vy: 2.5 + Math.random() * 4,
+        w: 4 + Math.random() * 6,
+        h: 8 + Math.random() * 12,
+        rot: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 0.18,
+        cor: coresPrata[Math.floor(Math.random() * coresPrata.length)],
+        alpha: 1,
+        decay: 0.002 + Math.random() * 0.002
+      });
+    }
+
+    // 2) Explosões de fogos de artifício em 5 pontos da tela
+    const pontosFogos = [
+      { x: canvas.width * 0.2, y: canvas.height * 0.28 },
+      { x: canvas.width * 0.5, y: canvas.height * 0.2 },
+      { x: canvas.width * 0.8, y: canvas.height * 0.28 },
+      { x: canvas.width * 0.35, y: canvas.height * 0.42 },
+      { x: canvas.width * 0.65, y: canvas.height * 0.42 }
+    ];
+
+    pontosFogos.forEach((ponto, idx) => {
+      const corBase = ['#fbbf24', '#34d399', '#f8fafc', '#f472b6', '#38bdf8'][idx % 5];
+      for (let j = 0; j < 45; j++) {
+        const angulo = (Math.PI * 2 * j) / 45 + (Math.random() - 0.5) * 0.1;
+        const vel = 2 + Math.random() * 6;
+        particulas.push({
+          tipo: 'fogo',
+          x: ponto.x,
+          y: ponto.y,
+          vx: Math.cos(angulo) * vel,
+          vy: Math.sin(angulo) * vel,
+          raio: 2 + Math.random() * 2.5,
+          cor: Math.random() > 0.35 ? corBase : '#ffffff',
+          alpha: 1,
+          decay: 0.012 + Math.random() * 0.01
+        });
+      }
+    });
+
+    const animar = () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      let vivas = 0;
+
+      for (let i = 0; i < particulas.length; i++) {
+        const p = particulas[i];
+        if (p.alpha <= 0) continue;
+        vivas++;
+
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.alpha);
+
+        if (p.tipo === 'prata') {
+          p.x += p.vx + Math.sin(p.rot) * 0.5;
+          p.y += p.vy;
+          p.rot += p.vRot;
+          p.alpha -= p.decay;
+
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.cor;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        } else {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.07;
+          p.vx *= 0.98;
+          p.alpha -= p.decay;
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.raio, 0, Math.PI * 2);
+          ctx.fillStyle = p.cor;
+          ctx.shadowColor = p.cor;
+          ctx.shadowBlur = 8;
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      if (vivas > 0) {
+        fogosAnimRef.current = requestAnimationFrame(animar);
+      } else {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        fogosAnimRef.current = null;
+      }
+    };
+
+    animar();
+  };
+
   // Estado do Torneio (sincronizado em tempo real no Firebase Firestore por ano)
   const [torneioDados, setTorneioDados] = useState(criarEstadoInicialTorneio());
   const [jogoTorneioAberto, setJogoTorneioAberto] = useState(null);
@@ -1527,7 +1639,13 @@ export default function App() {
   ]));
 
   return (
-    <div className="min-h-screen bg-[#031d15] text-emerald-50 p-2 sm:p-6 font-sans flex flex-col justify-between">
+    <div className="min-h-screen bg-[#031d15] text-emerald-50 p-2 sm:p-6 font-sans flex flex-col justify-between relative">
+      {/* Canvas de fogos e chuva de prata em tela cheia */}
+      <canvas
+        ref={fogosCanvasRef}
+        className="fixed inset-0 pointer-events-none z-50"
+      />
+
       <div>
         <header className="mb-6 border-b border-emerald-900/80 pb-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
           <div className="flex items-center gap-3">
@@ -1575,12 +1693,6 @@ export default function App() {
             >
               Goleiros (César)
             </button>
-            <button 
-              onClick={() => setAba('campeoes')}
-              className={`px-3 py-1.5 rounded-lg transition-all ${aba === 'campeoes' ? 'bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 shadow-md font-black' : 'text-amber-300 hover:text-white border border-amber-500/30'}`}
-            >
-              👑 Campeões 2026
-            </button>
             {/* ABA TORNEIO OCULTA TEMPORARIAMENTE
             <button 
               onClick={() => setAba('torneio')}
@@ -1607,7 +1719,6 @@ export default function App() {
         {/* ==================== ABA: TORNEIO ==================== */}
         {aba === 'torneio' && (
           <div className="space-y-6">
-            {/* Sub-abas por ano */}
             <div className="flex flex-wrap items-center gap-2 bg-[#02130e] p-2 rounded-xl border border-orange-500/30">
               <span className="text-[11px] font-black uppercase text-orange-300 px-2">Selecione a Edição:</span>
               {TORNEIO_ANOS.map((ano) => (
@@ -1928,6 +2039,20 @@ export default function App() {
 
         {aba === 'geral' && (
           <>
+            {/* BOTÃO CAMPEÕES 2026 CENTRALIZADO ANTES DOS PRÊMIOS */}
+            <div className="flex justify-center mb-6">
+              <button
+                type="button"
+                onClick={() => {
+                  dispararFogosEChuvaPrata();
+                  setAba('campeoes');
+                }}
+                className="bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 hover:from-amber-300 hover:to-yellow-400 text-slate-950 font-black px-7 py-3.5 rounded-2xl shadow-xl shadow-amber-500/20 border-2 border-white/60 text-sm sm:text-base tracking-wide transition-all transform hover:scale-105 active:scale-95 flex items-center gap-2"
+              >
+                👑 CAMPEÕES 2026 🎆
+              </button>
+            </div>
+
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
               <div className="bg-emerald-950/70 p-4 rounded-2xl border border-emerald-600/30 shadow-lg relative overflow-hidden">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-300 bg-emerald-500/20 px-2 py-0.5 rounded">Prêmio Mangabeira</span>
