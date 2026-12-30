@@ -232,6 +232,7 @@ export default function App() {
   const [historico, setHistorico] = useState([]);
   const [dataSelecionada, setDataSelecionada] = useState('');
   const [temporadaJogos, setTemporadaJogos] = useState('2027');
+  const [temporada2027Finalizada, setTemporada2027Finalizada] = useState(false);
 
   // Banco do Histórico de Campeões no Firestore
   const [historicoCampeoesBanco, setHistoricoCampeoesBanco] = useState([]);
@@ -414,6 +415,31 @@ export default function App() {
 
     return () => unsub();
   }, []);
+
+  useEffect(() => {
+    const unsub = onSnapshot(doc(db, "config", "temporadas"), (snapshot) => {
+      if (snapshot.exists()) {
+        setTemporada2027Finalizada(!!snapshot.data().finalizada2027);
+      }
+    });
+    return () => unsub();
+  }, []);
+
+  const alternarFinalizacao2027 = async () => {
+    const novoStatus = !temporada2027Finalizada;
+    const msg = novoStatus
+      ? "Tem certeza que deseja FINALIZAR a temporada 2027? O botão 'CAMPEÕES 2027' ficará visível para todos na Visão Geral!"
+      : "Deseja REABRIR a temporada 2027? O botão 'CAMPEÕES 2027' será ocultado na Visão Geral.";
+    if (!window.confirm(msg)) return;
+    try {
+      await setDoc(doc(db, "config", "temporadas"), { finalizada2027: novoStatus }, { merge: true });
+      setTemporada2027Finalizada(novoStatus);
+      alert(novoStatus ? "Temporada 2027 finalizada! Fogos liberados! 🎆" : "Temporada 2027 reaberta com sucesso!");
+    } catch (err) {
+      console.error(err);
+      alert("Erro ao atualizar status da temporada no Firestore.");
+    }
+  };
 
   useEffect(() => {
     const unsub = onSnapshot(collection(db, "historico"), (snapshot) => {
@@ -1789,14 +1815,20 @@ export default function App() {
   );
 
   return (
-    <div className="min-h-screen bg-[#031d15] text-emerald-50 p-2 sm:p-6 font-sans flex flex-col justify-between relative">
+    <div className={`min-h-screen p-2 sm:p-6 font-sans flex flex-col justify-between relative transition-colors duration-500 ${
+      temporadaJogos === '2027'
+        ? 'bg-[#081226] text-blue-50'
+        : 'bg-[#031d15] text-emerald-50'
+    }`}>
       <canvas
         ref={fogosCanvasRef}
         className="fixed inset-0 pointer-events-none z-50"
       />
 
       <div>
-        <header className="mb-6 border-b border-emerald-900/80 pb-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
+        <header className={`mb-6 border-b pb-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-3 ${
+          temporadaJogos === '2027' ? 'border-sky-900/80' : 'border-emerald-900/80'
+        }`}>
           <div className="flex items-center gap-3">
             <img 
               src="/logo.png" 
@@ -1807,7 +1839,9 @@ export default function App() {
               <h1 className="text-xl sm:text-2xl font-black text-white tracking-wide">
                 ARENA SINPROVENFS
               </h1>
-              <p className="text-emerald-400 font-bold text-xs tracking-wider uppercase">Painel Oficial de Prêmios {temporadaJogos}</p>
+              <p className={`font-bold text-xs tracking-wider uppercase ${
+                temporadaJogos === '2027' ? 'text-sky-400' : 'text-emerald-400'
+              }`}>Painel Oficial de Prêmios {temporadaJogos}</p>
             </div>
           </div>
 
@@ -1859,7 +1893,7 @@ export default function App() {
 
         {aba === 'geral' && (
           <>
-            {temporadaJogos !== '2027' && (
+            {(temporadaJogos !== '2027' || temporada2027Finalizada) && (
               <div className="flex justify-center items-center mb-6">
                 <button
                   type="button"
@@ -2158,7 +2192,7 @@ export default function App() {
             <div className="flex flex-col items-center text-center gap-2 mb-6">
               <div>
                 <h2 className="text-xl sm:text-2xl font-black text-emerald-300 mb-1 flex items-center justify-center gap-2">
-                  Prêmio Mangabeira - Craque do Campeonato
+                  Prêmio Mangabeira - Craque do Ano
                 </h2>
                 <p className="text-emerald-200/60 text-xs sm:text-sm">
                   {temporadaJogos === '2026' ? 'Temporada 2026' : 'Temporada 2027'}
@@ -2564,13 +2598,26 @@ export default function App() {
                     </button>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setAutenticado(false)}
-                    className="text-[11px] text-red-300 hover:text-red-200 px-3 py-1.5 rounded-lg border border-red-500/30 bg-red-950/30"
-                  >
-                    🔒 Sair do Admin
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={alternarFinalizacao2027}
+                      className={`text-[11px] font-black px-3 py-1.5 rounded-lg border transition-all ${
+                        temporada2027Finalizada
+                          ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50 hover:bg-emerald-500 hover:text-slate-950'
+                          : 'bg-amber-500/20 text-amber-300 border-amber-500/50 hover:bg-amber-400 hover:text-slate-950'
+                      }`}
+                    >
+                      {temporada2027Finalizada ? '🔓 Reabrir Temp. 2027' : '🏁 Finalizar Temp. 2027'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAutenticado(false)}
+                      className="text-[11px] text-red-300 hover:text-red-200 px-3 py-1.5 rounded-lg border border-red-500/30 bg-red-950/30"
+                    >
+                      🔒 Sair do Admin
+                    </button>
+                  </div>
                 </div>
 
                 {subAbaAdmin === 'historico' && (
