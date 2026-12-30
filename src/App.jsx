@@ -1959,8 +1959,8 @@ export default function App() {
           <div className="bg-emerald-950/60 p-2 sm:p-4 rounded-2xl border border-emerald-900/80">
             <div className="flex flex-col items-center text-center gap-3 mb-6 border-b border-emerald-900/60 pb-4">
               <div>
-                <h2 className="text-2xl sm:text-4xl font-black text-teal-300 mb-1 flex items-center justify-center gap-2">
-                  ⚽ Súmula e Resultados das Partidas ({temporadaJogos})
+                <h2 className="text-xl sm:text-2xl font-black text-teal-300 mb-1 flex items-center justify-center gap-2">
+                  ⚽ Súmula e Resultados das Partidas
                 </h2>
                 <p className="text-emerald-200/60 text-xs sm:text-sm">
                   {temporadaJogos === '2026' ? 'Arquivo histórico da temporada 2026' : 'Temporada oficial 2027 em andamento'}
@@ -2157,8 +2157,8 @@ export default function App() {
           <div className="bg-emerald-950/60 p-4 rounded-2xl border border-emerald-900/80">
             <div className="flex flex-col items-center text-center gap-2 mb-6">
               <div>
-                <h2 className="text-2xl sm:text-4xl font-black text-emerald-300 mb-1 flex items-center justify-center gap-2">
-                  Prêmio Mangabeira - Craque do Campeonato ({temporadaJogos})
+                <h2 className="text-xl sm:text-2xl font-black text-emerald-300 mb-1 flex items-center justify-center gap-2">
+                  Prêmio Mangabeira - Craque do Campeonato
                 </h2>
                 <p className="text-emerald-200/60 text-xs sm:text-sm">
                   {temporadaJogos === '2026' ? 'Arquivo histórico da temporada 2026' : 'Temporada oficial 2027 em andamento'}
@@ -2193,8 +2193,8 @@ export default function App() {
           <div className="bg-emerald-950/60 p-4 rounded-2xl border border-emerald-900/80">
             <div className="flex flex-col items-center text-center gap-2 mb-6">
               <div>
-                <h2 className="text-2xl sm:text-4xl font-black text-red-400 mb-1 flex items-center justify-center gap-2">
-                  Prêmio Brocador - Artilharia ({temporadaJogos})
+                <h2 className="text-xl sm:text-2xl font-black text-red-400 mb-1 flex items-center justify-center gap-2">
+                  Prêmio Brocador - Artilharia
                 </h2>
                 <p className="text-emerald-200/60 text-xs sm:text-sm">
                   {temporadaJogos === '2026' ? 'Arquivo histórico da temporada 2026' : 'Temporada oficial 2027 em andamento'}
@@ -2229,8 +2229,8 @@ export default function App() {
           <div className="bg-emerald-950/60 p-4 rounded-2xl border border-emerald-900/80">
             <div className="flex flex-col items-center text-center gap-2 mb-6">
               <div>
-                <h2 className="text-2xl sm:text-4xl font-black text-amber-400 mb-1 flex items-center justify-center gap-2">
-                  Prêmio César - Desempenho de Goleiros ({temporadaJogos})
+                <h2 className="text-xl sm:text-2xl font-black text-amber-400 mb-1 flex items-center justify-center gap-2">
+                  Prêmio César - Desempenho de Goleiros
                 </h2>
                 <p className="text-emerald-200/60 text-xs sm:text-sm">
                   {temporadaJogos === '2026' ? 'Arquivo histórico da temporada 2026' : 'Temporada oficial 2027 em andamento'}
@@ -2423,7 +2423,7 @@ export default function App() {
           <div className="bg-emerald-950/60 p-4 sm:p-6 rounded-2xl border border-emerald-900/80">
             <div className="flex flex-col items-center text-center gap-3 mb-6">
               <div>
-                <h2 className="text-2xl sm:text-4xl font-black text-purple-300 mb-1 flex items-center justify-center gap-2">
+                <h2 className="text-xl sm:text-2xl font-black text-purple-300 mb-1 flex items-center justify-center gap-2">
                   🏆 Galeria de Campeões (Histórico)
                 </h2>
                 <p className="text-emerald-200/60 text-xs sm:text-sm">Registro histórico dos premiados, seleções e equipes campeãs desde 2021</p>
