@@ -140,7 +140,7 @@ const criarEstadoInicialTorneio = () => {
   return obj;
 };
 
-const historicoCampeoes = [
+const historicoCampeoesBase = [
   {
     ano: 2025,
     mangabeira: "Rodrigo (107 pts)",
@@ -232,6 +232,17 @@ export default function App() {
   const [historico, setHistorico] = useState([]);
   const [dataSelecionada, setDataSelecionada] = useState('');
 
+  // Banco do Histórico de Campeões no Firestore
+  const [historicoCampeoesBanco, setHistoricoCampeoesBanco] = useState([]);
+  const [histAno, setHistAno] = useState('2026');
+  const [histMangabeira, setHistMangabeira] = useState('');
+  const [histBrocador, setHistBrocador] = useState('');
+  const [histCesar, setHistCesar] = useState('');
+  const [histTimeNome, setHistTimeNome] = useState('');
+  const [histTimeElenco, setHistTimeElenco] = useState('');
+  const [histSelecao, setHistSelecao] = useState('');
+  const [salvandoHist, setSalvandoHist] = useState(false);
+
   // Efeito de Fogos e Chuva de Prata
   const fogosCanvasRef = useRef(null);
   const fogosAnimRef = useRef(null);
@@ -248,7 +259,6 @@ export default function App() {
     const coresPrata = ['#ffffff', '#e2e8f0', '#cbd5e1', '#94a3b8', '#f8fafc', '#fde68a', '#fbbf24'];
     const particulas = [];
 
-    // 1) Chuva de prata (tiras metálicas caindo do topo)
     for (let i = 0; i < 160; i++) {
       particulas.push({
         tipo: 'prata',
@@ -266,7 +276,6 @@ export default function App() {
       });
     }
 
-    // 2) Explosões de fogos de artifício em 5 pontos da tela
     const pontosFogos = [
       { x: canvas.width * 0.2, y: canvas.height * 0.28 },
       { x: canvas.width * 0.5, y: canvas.height * 0.2 },
@@ -344,7 +353,7 @@ export default function App() {
     animar();
   };
 
-  // Estado do Torneio (sincronizado em tempo real no Firebase Firestore por ano)
+  // Estado do Torneio
   const [torneioDados, setTorneioDados] = useState(criarEstadoInicialTorneio());
   const [jogoTorneioAberto, setJogoTorneioAberto] = useState(null);
 
@@ -402,6 +411,14 @@ export default function App() {
       }
     });
 
+    return () => unsub();
+  }, []);
+
+  useEffect(() => {
+    const unsub = onSnapshot(collection(db, "historico"), (snapshot) => {
+      const lista = snapshot.docs.map(d => d.data());
+      setHistoricoCampeoesBanco(lista);
+    });
     return () => unsub();
   }, []);
 
@@ -465,7 +482,7 @@ export default function App() {
   const [golsB, setGolsB] = useState(0);
   const [golsDetalhados, setGolsDetalhados] = useState({});
 
-  // Estados do Gerador de Post (Reis do Sábado + Hat-Trick)
+  // Estados do Gerador de Post
   const canvasRef = useRef(null);
   const [tipoArte, setTipoArte] = useState('reis');
   const [fotoPostImg, setFotoPostImg] = useState(null);
@@ -1178,6 +1195,98 @@ export default function App() {
 
   const { mangabeira: rankingMangabeira, brocador: rankingBrocador, cesar: rankingCesar } = calcularRankings();
 
+  // Mescla histórico base (2021-2025) com o Firestore e ordena do ano mais recente para o mais antigo
+  const historicoMapa = {};
+  historicoCampeoesBase.forEach(item => {
+    historicoMapa[String(item.ano)] = item;
+  });
+  historicoCampeoesBanco.forEach(item => {
+    historicoMapa[String(item.ano)] = item;
+  });
+  const historicoCampeoes = Object.values(historicoMapa).sort((a, b) => Number(b.ano) - Number(a.ano));
+
+  // Funções do Cadastro / Edição de Histórico
+  const limparFormHistorico = () => {
+    setHistAno('');
+    setHistMangabeira('');
+    setHistBrocador('');
+    setHistCesar('');
+    setHistTimeNome('');
+    setHistTimeElenco('');
+    setHistSelecao('');
+  };
+
+  const preencherFormHistorico = (item) => {
+    setHistAno(String(item.ano));
+    setHistMangabeira(item.mangabeira || '');
+    setHistBrocador(item.brocador || '');
+    setHistCesar(item.cesar || '');
+    setHistTimeNome(item.timeCampeaoNome || '');
+    setHistTimeElenco(item.timeCampeaoElenco || '');
+    setHistSelecao(item.selecao || '');
+    setSubAbaAdmin('historico');
+    setAba('cadastrar');
+  };
+
+  const puxarCampeoesAtuaisParaHistorico = () => {
+    const maxPtsM = rankingMangabeira[0]?.pontos ?? 0;
+    const campM = rankingMangabeira.filter(p => p.pontos === maxPtsM).map(p => `${p.nome} (${p.pontos} pts)`).join(' / ');
+
+    const maxGolsB = rankingBrocador[0]?.gols ?? 0;
+    const campB = rankingBrocador.filter(p => p.gols === maxGolsB).map(p => `${p.nome} (${p.gols} Gols)`).join(' / ');
+
+    const maxPtsC = rankingCesar[0]?.pontos ?? 0;
+    const campC = rankingCesar.filter(p => p.pontos === maxPtsC).map(p => `${p.nome} (${p.pontos} pts)`).join(' / ');
+
+    const corte7 = rankingMangabeira[6]?.pontos ?? 0;
+    const nomesGol = rankingCesar.filter(p => p.pontos === maxPtsC).map(p => p.nome);
+    const nomesLinha = rankingMangabeira.filter(p => p.pontos >= corte7).map(p => p.nome);
+
+    setHistAno('2026');
+    setHistMangabeira(campM);
+    setHistBrocador(campB);
+    setHistCesar(campC);
+    setHistSelecao([...nomesGol, ...nomesLinha].join(', '));
+  };
+
+  const handleSalvarHistorico = async (e) => {
+    e.preventDefault();
+    const anoNum = Number(histAno);
+    if (!anoNum || anoNum < 2000) {
+      alert('Informe um ano válido (ex: 2026).');
+      return;
+    }
+
+    setSalvandoHist(true);
+    try {
+      await setDoc(doc(db, "historico", String(anoNum)), {
+        ano: anoNum,
+        mangabeira: histMangabeira.trim() || "Não Houve",
+        brocador: histBrocador.trim() || "Não Houve",
+        cesar: histCesar.trim() || "Não Houve",
+        timeCampeaoNome: histTimeNome.trim() || "A Definir",
+        timeCampeaoElenco: histTimeElenco.trim() || "A Definir",
+        selecao: histSelecao.trim() || "Não Houve"
+      });
+      alert(`Edição ${anoNum} salva no Histórico com sucesso!`);
+    } catch (err) {
+      console.error(err);
+      alert('Erro ao salvar edição no Firestore.');
+    } finally {
+      setSalvandoHist(false);
+    }
+  };
+
+  const handleExcluirHistorico = async (ano) => {
+    if (!window.confirm(`Remover a Edição ${ano} salva no banco?`)) return;
+    try {
+      await deleteDoc(doc(db, "historico", String(ano)));
+    } catch (err) {
+      console.error(err);
+      alert('Erro ao excluir do Firestore.');
+    }
+  };
+
   // ======================================================
   // CÁLCULOS DINÂMICOS DO TORNEIO (FIRESTORE)
   // ======================================================
@@ -1364,7 +1473,7 @@ export default function App() {
 
   const torneioStats = calcularEstatisticasTorneio();
 
-  // Print da Aba Campeões 2026 (1080 x 1350 - SEM PATROCINADORES)
+  // Print da Aba Campeões 2026
   const gerarCanvasCampeoes = () => {
     const W = 1080;
     const H = 1350;
@@ -1640,7 +1749,6 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#031d15] text-emerald-50 p-2 sm:p-6 font-sans flex flex-col justify-between relative">
-      {/* Canvas de fogos e chuva de prata em tela cheia */}
       <canvas
         ref={fogosCanvasRef}
         className="fixed inset-0 pointer-events-none z-50"
@@ -1693,14 +1801,6 @@ export default function App() {
             >
               Goleiros (César)
             </button>
-            {/* ABA TORNEIO OCULTA TEMPORARIAMENTE
-            <button 
-              onClick={() => setAba('torneio')}
-              className={`px-3 py-1.5 rounded-lg transition-all ${aba === 'torneio' ? 'bg-gradient-to-r from-orange-500 to-amber-400 text-slate-950 shadow-md font-black' : 'text-orange-300 hover:text-white border border-orange-500/40'}`}
-            >
-              🏆 Torneio
-            </button>
-            */}
             <button 
               onClick={() => setAba('historico')}
               className={`px-3 py-1.5 rounded-lg transition-all ${aba === 'historico' ? 'bg-purple-600 text-white shadow-md font-bold' : 'text-emerald-200/70 hover:text-white'}`}
@@ -1716,330 +1816,8 @@ export default function App() {
           </div>
         </header>
 
-        {/* ==================== ABA: TORNEIO ==================== */}
-        {aba === 'torneio' && (
-          <div className="space-y-6">
-            <div className="flex flex-wrap items-center gap-2 bg-[#02130e] p-2 rounded-xl border border-orange-500/30">
-              <span className="text-[11px] font-black uppercase text-orange-300 px-2">Selecione a Edição:</span>
-              {TORNEIO_ANOS.map((ano) => (
-                <button
-                  key={ano}
-                  type="button"
-                  onClick={() => setAnoTorneio(ano)}
-                  className={`px-4 py-1.5 rounded-lg text-xs font-black transition-all ${
-                    anoTorneio === ano
-                      ? 'bg-orange-500 text-slate-950 shadow'
-                      : 'text-orange-200/70 hover:text-white bg-emerald-950/60'
-                  }`}
-                >
-                  Edição {ano}
-                </button>
-              ))}
-            </div>
-
-            <div className="bg-[#02130e] p-4 sm:p-6 rounded-2xl border-2 border-orange-500/40 shadow-2xl flex flex-col sm:flex-row justify-between items-center gap-3">
-              <div>
-                <span className="text-[10px] font-black uppercase tracking-widest bg-orange-500/20 text-orange-300 px-2.5 py-0.5 rounded-full border border-orange-500/40">
-                  30 min / jogo • Sincronizado ao vivo
-                </span>
-                <h2 className="text-2xl sm:text-3xl font-black text-white mt-1">
-                  🏆 TORNEIO ARENA <span className="text-amber-400">SINPROVENFS {anoTorneio}</span>
-                </h2>
-                <p className="text-emerald-200/70 text-xs">
-                  {autenticado
-                    ? 'Clique em qualquer partida para lançar gols, cartões amarelos e vermelhos. Desempate: PTS > V > SG > GP > GC > CA > CV.'
-                    : 'Acompanhe os resultados, classificação (PTS, V, SG, GP, GC, CA, CV), semifinais, final e artilharia em tempo real.'}
-                </p>
-              </div>
-              {autenticado ? (
-                <button
-                  type="button"
-                  onClick={resetarTorneio}
-                  className="bg-red-500/20 hover:bg-red-600 text-red-300 hover:text-white border border-red-500/40 text-xs font-bold px-3.5 py-2 rounded-xl transition-all"
-                >
-                  🔄 Zerar Edição {anoTorneio}
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => { setSubAbaAdmin('sumula'); setAba('cadastrar'); }}
-                  className="bg-emerald-900/80 hover:bg-emerald-800 text-amber-300 border border-amber-500/40 text-xs font-bold px-3.5 py-2 rounded-xl transition-all"
-                >
-                  🔒 Modo Leitura • Login Admin
-                </button>
-              )}
-            </div>
-
-            {torneioStats.campeao && (
-              <div className="bg-gradient-to-r from-amber-500/20 via-yellow-400/25 to-amber-500/20 border-2 border-amber-400 p-5 rounded-2xl text-center shadow-2xl">
-                <p className="text-xs font-black uppercase tracking-widest text-amber-300">👑 GRANDE CAMPEÃO DO TORNEIO {anoTorneio}</p>
-                <p className="text-3xl sm:text-4xl font-black text-white mt-1">{torneioStats.campeao}</p>
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-              {[
-                { titulo: 'GRUPO A', dados: torneioStats.grupoA, cor: 'text-orange-400', borda: 'border-orange-500/40' },
-                { titulo: 'GRUPO B', dados: torneioStats.grupoB, cor: 'text-blue-400', borda: 'border-blue-500/40' }
-              ].map((g) => (
-                <div key={g.titulo} className={`bg-[#02130e] p-4 rounded-2xl border ${g.borda} shadow-xl`}>
-                  <h3 className={`text-lg font-black ${g.cor} mb-3 flex items-center justify-between`}>
-                    <span>{g.titulo}</span>
-                    <span className="text-[10px] text-emerald-300 font-bold uppercase">Top 2 vão para a Semifinal</span>
-                  </h3>
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse text-xs sm:text-sm">
-                      <thead>
-                        <tr className="border-b border-emerald-800 text-[10px] font-black uppercase text-emerald-400">
-                          <th className="py-2 pr-2">#</th>
-                          <th className="py-2 pr-2">Time</th>
-                          <th className="py-2 text-center">PTS</th>
-                          <th className="py-2 text-center">J</th>
-                          <th className="py-2 text-center">V</th>
-                          <th className="py-2 text-center">E</th>
-                          <th className="py-2 text-center">D</th>
-                          <th className="py-2 text-center">GP</th>
-                          <th className="py-2 text-center">GC</th>
-                          <th className="py-2 text-center">SG</th>
-                          <th className="py-2 text-center text-yellow-400" title="Cartões Amarelos">CA</th>
-                          <th className="py-2 text-center text-red-400" title="Cartões Vermelhos">CV</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-emerald-900/50">
-                        {g.dados.map((t, idx) => (
-                          <tr key={t.nome} className={idx < 2 ? 'bg-emerald-900/20' : ''}>
-                            <td className="py-2 pr-2 font-black text-amber-300">{idx + 1}º</td>
-                            <td className="py-2 pr-2 font-extrabold text-white whitespace-nowrap">{t.nome}</td>
-                            <td className="py-2 text-center font-black text-emerald-400">{t.pts}</td>
-                            <td className="py-2 text-center text-emerald-100">{t.j}</td>
-                            <td className="py-2 text-center text-emerald-100">{t.v}</td>
-                            <td className="py-2 text-center text-emerald-100">{t.e}</td>
-                            <td className="py-2 text-center text-emerald-100">{t.d}</td>
-                            <td className="py-2 text-center text-emerald-100">{t.gp}</td>
-                            <td className="py-2 text-center text-red-300">{t.gc}</td>
-                            <td className="py-2 text-center font-bold text-teal-300">{t.sg > 0 ? `+${t.sg}` : t.sg}</td>
-                            <td className="py-2 text-center font-bold text-yellow-300">{t.ca}</td>
-                            <td className="py-2 text-center font-bold text-red-400">{t.cv}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-              <div className="lg:col-span-8 bg-[#02130e] p-4 rounded-2xl border border-emerald-800 space-y-3">
-                <h3 className="text-lg font-black text-amber-300 mb-2">
-                  {autenticado ? `📅 Tabela de Jogos ${anoTorneio} (Clique para lançar gols e cartões)` : `📅 Tabela de Jogos ${anoTorneio}`}
-                </h3>
-                <div className="space-y-2.5">
-                  {TORNEIO_JOGOS_BASE.map((j) => {
-                    let tA = j.timeA;
-                    let tB = j.timeB;
-                    if (j.id === 's1') { tA = torneioStats.semi1TimeA; tB = torneioStats.semi1TimeB; }
-                    if (j.id === 's2') { tA = torneioStats.semi2TimeA; tB = torneioStats.semi2TimeB; }
-                    if (j.id === 'f1') { tA = torneioStats.finalTimeA; tB = torneioStats.finalTimeB; }
-
-                    const d = torneioDados[j.id] || {
-                      golsA: {}, golsB: {},
-                      amarelosA: {}, amarelosB: {},
-                      vermelhosA: {}, vermelhosB: {},
-                      encerrado: false, penaltisA: '', penaltisB: ''
-                    };
-                    const gA = somarMapa(d.golsA);
-                    const gB = somarMapa(d.golsB);
-                    const aberto = jogoTorneioAberto === j.id;
-                    const isFinal = j.id === 'f1';
-                    const isSemi = j.id.startsWith('s');
-                    const podeEditar = autenticado && Boolean(TORNEIO_TIMES[tA] && TORNEIO_TIMES[tB]);
-
-                    return (
-                      <div
-                        key={j.id}
-                        className={`rounded-xl border transition-all overflow-hidden ${
-                          isFinal
-                            ? 'border-amber-400/80 bg-amber-950/20'
-                            : isSemi
-                            ? 'border-teal-500/50 bg-teal-950/20'
-                            : 'border-emerald-800 bg-emerald-950/40'
-                        }`}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => podeEditar && setJogoTorneioAberto(aberto ? null : j.id)}
-                          className={`w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left transition-colors ${podeEditar ? 'hover:bg-white/5 cursor-pointer' : 'cursor-default'}`}
-                        >
-                          <div className="flex items-center gap-2 w-20 flex-shrink-0">
-                            <span className="font-black text-amber-300 text-xs sm:text-sm">{j.horario}</span>
-                          </div>
-
-                          <div className="flex-1 flex items-center justify-center gap-2 min-w-0">
-                            <span className="font-black text-white text-xs sm:text-sm text-right truncate flex-1">{tA}</span>
-                            <div className="flex items-center gap-1.5 bg-[#010a07] px-2.5 py-1 rounded-lg border border-emerald-800 flex-shrink-0">
-                              <span className="font-black text-base text-white">{gA}</span>
-                              <span className="text-[10px] font-bold text-amber-400">X</span>
-                              <span className="font-black text-base text-white">{gB}</span>
-                            </div>
-                            <span className="font-black text-white text-xs sm:text-sm text-left truncate flex-1">{tB}</span>
-                          </div>
-
-                          <div className="flex items-center gap-1.5 flex-shrink-0">
-                            <span className={`text-[9px] sm:text-[10px] font-black px-2 py-0.5 rounded uppercase ${
-                              isFinal ? 'bg-amber-400 text-slate-950' : isSemi ? 'bg-teal-500 text-slate-950' : 'bg-emerald-800 text-emerald-100'
-                            }`}>
-                              {j.fase}
-                            </span>
-                            {d.encerrado && (
-                              <span className="text-[10px] font-black text-emerald-400" title="Jogo encerrado">✔</span>
-                            )}
-                          </div>
-                        </button>
-
-                        {aberto && podeEditar && (
-                          <div className="border-t border-emerald-800/80 p-3 bg-[#010c09] space-y-3">
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                              {[
-                                { lado: 'A', time: tA, gols: d.golsA, amarelos: d.amarelosA, vermelhos: d.vermelhosA },
-                                { lado: 'B', time: tB, gols: d.golsB, amarelos: d.amarelosB, vermelhos: d.vermelhosB }
-                              ].map(({ lado, time, gols, amarelos, vermelhos }) => (
-                                <div key={lado} className="bg-emerald-950/50 p-2.5 rounded-xl border border-emerald-800 space-y-1.5">
-                                  <div className="flex items-center justify-between border-b border-emerald-800/60 pb-1">
-                                    <p className="font-black text-xs text-amber-300 uppercase">{time}</p>
-                                    <div className="flex gap-3 text-[9px] font-black text-emerald-300">
-                                      <span>⚽ GOL</span>
-                                      <span className="text-yellow-400">🟨 CA</span>
-                                      <span className="text-red-400">🟥 CV</span>
-                                    </div>
-                                  </div>
-                                  <div className="space-y-1 max-h-60 overflow-y-auto">
-                                    {[...TORNEIO_TIMES[time].elenco, 'Gol Contra'].map((jog) => (
-                                      <div key={jog} className="flex items-center justify-between text-xs bg-[#02130e] px-2 py-1 rounded-lg gap-1">
-                                        <span className="font-bold text-emerald-100 truncate flex-1">{jog}</span>
-                                        <div className="flex items-center gap-2 flex-shrink-0">
-                                          <div className="flex items-center gap-0.5">
-                                            <button type="button" onClick={() => alterarStatTorneio(j.id, 'gols', lado, jog, -1)} className="w-5 h-5 rounded bg-emerald-950 text-white font-black text-[10px] hover:bg-red-700">-</button>
-                                            <span className="w-4 text-center font-black text-white text-[11px]">{gols?.[jog] || 0}</span>
-                                            <button type="button" onClick={() => alterarStatTorneio(j.id, 'gols', lado, jog, 1)} className="w-5 h-5 rounded bg-emerald-500 text-slate-950 font-black text-[10px] hover:bg-emerald-400">+</button>
-                                          </div>
-                                          {jog !== 'Gol Contra' && (
-                                            <div className="flex items-center gap-0.5">
-                                              <button type="button" onClick={() => alterarStatTorneio(j.id, 'amarelos', lado, jog, -1)} className="w-5 h-5 rounded bg-yellow-950 text-yellow-200 font-black text-[10px]">-</button>
-                                              <span className="w-3 text-center font-black text-yellow-400 text-[11px]">{amarelos?.[jog] || 0}</span>
-                                              <button type="button" onClick={() => alterarStatTorneio(j.id, 'amarelos', lado, jog, 1)} className="w-5 h-5 rounded bg-yellow-400 text-slate-950 font-black text-[10px]">+</button>
-                                            </div>
-                                          )}
-                                          {jog !== 'Gol Contra' && (
-                                            <div className="flex items-center gap-0.5">
-                                              <button type="button" onClick={() => alterarStatTorneio(j.id, 'vermelhos', lado, jog, -1)} className="w-5 h-5 rounded bg-red-950 text-red-200 font-black text-[10px]">-</button>
-                                              <span className="w-3 text-center font-black text-red-400 text-[11px]">{vermelhos?.[jog] || 0}</span>
-                                              <button type="button" onClick={() => alterarStatTorneio(j.id, 'vermelhos', lado, jog, 1)} className="w-5 h-5 rounded bg-red-500 text-white font-black text-[10px]">+</button>
-                                            </div>
-                                          )}
-                                        </div>
-                                      </div>
-                                    ))}
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-
-                            {(isSemi || isFinal) && gA === gB && (
-                              <div className="bg-amber-950/30 border border-amber-500/40 p-2.5 rounded-xl flex flex-wrap items-center justify-center gap-3 text-xs">
-                                <span className="font-black text-amber-300">Pênaltis (em caso de empate):</span>
-                                <input
-                                  type="number"
-                                  min="0"
-                                  placeholder={tA}
-                                  value={d.penaltisA}
-                                  onChange={(e) => salvarTorneioNoBanco({ ...torneioDados, [j.id]: { ...torneioDados[j.id], penaltisA: e.target.value } })}
-                                  className="w-24 bg-[#02130e] border border-amber-500/50 text-white text-center font-black p-1 rounded"
-                                />
-                                <span className="text-amber-400 font-black">X</span>
-                                <input
-                                  type="number"
-                                  min="0"
-                                  placeholder={tB}
-                                  value={d.penaltisB}
-                                  onChange={(e) => salvarTorneioNoBanco({ ...torneioDados, [j.id]: { ...torneioDados[j.id], penaltisB: e.target.value } })}
-                                  className="w-24 bg-[#02130e] border border-amber-500/50 text-white text-center font-black p-1 rounded"
-                                />
-                              </div>
-                            )}
-
-                            <div className="flex justify-end gap-2">
-                              <button
-                                type="button"
-                                onClick={() => toggleEncerrarJogoTorneio(j.id)}
-                                className={`px-4 py-1.5 rounded-lg font-black text-xs transition-all ${
-                                  d.encerrado
-                                    ? 'bg-slate-700 text-white hover:bg-slate-600'
-                                    : 'bg-emerald-500 text-slate-950 hover:bg-emerald-400'
-                                }`}
-                              >
-                                {d.encerrado ? '↩ Reabrir Partida' : '✅ Confirmar Fim de Jogo'}
-                              </button>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="lg:col-span-4 bg-[#02130e] p-4 rounded-2xl border border-red-500/40 shadow-xl">
-                <h3 className="text-lg font-black text-red-400 mb-1">⚽ Artilharia {anoTorneio}</h3>
-                <p className="text-[11px] text-emerald-200/60 mb-3">Atualizada automaticamente conforme os gols são lançados</p>
-                {torneioStats.artilharia.length === 0 ? (
-                  <p className="text-xs text-emerald-200/60 text-center py-6 bg-emerald-950/30 rounded-xl border border-emerald-900">
-                    Nenhum gol lançado ainda na Edição {anoTorneio}.
-                  </p>
-                ) : (
-                  <div className="space-y-1.5 max-h-[500px] overflow-y-auto">
-                    {torneioStats.artilharia.map((art, i) => (
-                      <div key={`${art.nome}-${art.time}`} className="flex items-center justify-between bg-emerald-950/50 px-3 py-2 rounded-xl border border-emerald-900 text-xs">
-                        <div className="min-w-0">
-                          <p className="font-extrabold text-white truncate">
-                            {i === 0 ? '👑 ' : `#${i + 1} `}{art.nome}
-                          </p>
-                          <p className="text-[10px] text-emerald-300/70 truncate">{art.time}</p>
-                        </div>
-                        <span className="bg-red-600 text-white font-black px-2.5 py-0.5 rounded-full text-xs">
-                          {art.gols} {art.gols === 1 ? 'gol' : 'gols'}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="bg-[#02130e] p-4 rounded-2xl border border-emerald-800 space-y-3">
-              <h3 className="text-base font-black text-emerald-300">👥 Elencos Oficiais • Draft por Potes ({anoTorneio})</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {Object.entries(TORNEIO_TIMES).map(([nome, info]) => (
-                  <div key={nome} className={`p-3 rounded-xl border ${info.cor}`}>
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="font-black text-white text-sm">{nome}</span>
-                      <span className={`text-[10px] font-black px-2 py-0.5 rounded ${info.badge}`}>
-                        GRUPO {info.grupo}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-emerald-100/90 leading-relaxed">
-                      {info.elenco.join(' • ')}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
-
         {aba === 'geral' && (
           <>
-            {/* BOTÃO CAMPEÕES 2026 CENTRALIZADO ANTES DOS PRÊMIOS */}
             <div className="flex justify-center mb-6">
               <button
                 type="button"
@@ -2562,17 +2340,41 @@ export default function App() {
 
         {aba === 'historico' && (
           <div className="bg-emerald-950/60 p-4 sm:p-6 rounded-2xl border border-emerald-900/80">
-            <h2 className="text-xl font-bold text-purple-300 mb-1 flex items-center gap-2">
-              🏆 Galeria de Campeões (Histórico)
-            </h2>
-            <p className="text-emerald-200/60 text-xs mb-6">Registro histórico dos premiados, seleções e equipes campeãs desde 2021</p>
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-6">
+              <div>
+                <h2 className="text-xl font-bold text-purple-300 mb-1 flex items-center gap-2">
+                  🏆 Galeria de Campeões (Histórico)
+                </h2>
+                <p className="text-emerald-200/60 text-xs">Registro histórico dos premiados, seleções e equipes campeãs desde 2021</p>
+              </div>
+              {autenticado && (
+                <button
+                  type="button"
+                  onClick={() => { limparFormHistorico(); setSubAbaAdmin('historico'); setAba('cadastrar'); }}
+                  className="bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs px-3 py-1.5 rounded-xl"
+                >
+                  ➕ Adicionar / Editar Histórico
+                </button>
+              )}
+            </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {historicoCampeoes.map((item) => (
                 <div key={item.ano} className="bg-[#02130e] p-4 rounded-xl border border-purple-900/50 shadow-lg space-y-3">
                   <div className="flex justify-between items-center border-b border-purple-800/40 pb-2">
                     <span className="text-lg font-black text-purple-400 tracking-wider">Edição {item.ano}</span>
-                    <span className="text-[10px] font-bold uppercase bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded">Histórico</span>
+                    <div className="flex items-center gap-2">
+                      {autenticado && (
+                        <button
+                          type="button"
+                          onClick={() => preencherFormHistorico(item)}
+                          className="text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded hover:bg-amber-500 hover:text-slate-950 transition-all"
+                        >
+                          ✏️ Editar
+                        </button>
+                      )}
+                      <span className="text-[10px] font-bold uppercase bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded">Histórico</span>
+                    </div>
                   </div>
 
                   <div className="space-y-2 text-xs sm:text-sm">
@@ -2619,7 +2421,7 @@ export default function App() {
             {!autenticado ? (
               <form onSubmit={handleLogin} className="bg-[#02130e] p-6 rounded-2xl border border-amber-500/30 text-center space-y-4 max-w-md mx-auto">
                 <h3 className="text-lg font-black text-amber-300">🔐 Área Restrita do Administrador</h3>
-                <p className="text-emerald-200/70 text-xs">Digite a senha para cadastrar partidas, gerenciar o Torneio, patrocinadores ou gerar artes oficiais.</p>
+                <p className="text-emerald-200/70 text-xs">Digite a senha para cadastrar partidas, gerenciar o Histórico, patrocinadores ou gerar artes oficiais.</p>
                 <input 
                   type="password" 
                   value={senhaInput} 
@@ -2645,6 +2447,17 @@ export default function App() {
                       }`}
                     >
                       📋 Cadastrar / Editar Súmula
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSubAbaAdmin('historico')}
+                      className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-black transition-all ${
+                        subAbaAdmin === 'historico'
+                          ? 'bg-purple-600 text-white shadow'
+                          : 'text-purple-300/80 hover:text-white bg-emerald-950/60 border border-purple-500/30'
+                      }`}
+                    >
+                      🏆 Histórico ({historicoCampeoes.length})
                     </button>
                     <button
                       type="button"
@@ -2678,6 +2491,159 @@ export default function App() {
                     🔒 Sair do Admin
                   </button>
                 </div>
+
+                {subAbaAdmin === 'historico' && (
+                  <div className="max-w-4xl mx-auto space-y-6">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-emerald-800 pb-3">
+                      <div>
+                        <h3 className="text-lg font-black text-purple-300">
+                          🏆 Adicionar / Editar Edição no Histórico
+                        </h3>
+                        <p className="text-emerald-200/70 text-xs mt-0.5">
+                          Salve ou atualize qualquer ano. As informações vão direto para a aba <strong>Histórico</strong>.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={puxarCampeoesAtuaisParaHistorico}
+                        className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs px-3 py-2 rounded-xl shadow"
+                      >
+                        ⚡ Puxar Campeões 2026 dos Rankings
+                      </button>
+                    </div>
+
+                    <form onSubmit={handleSalvarHistorico} className="bg-[#02130e] p-4 rounded-2xl border border-purple-700/40 space-y-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-[11px] font-bold text-purple-300 mb-1">Ano da Edição:</label>
+                          <input
+                            type="number"
+                            value={histAno}
+                            onChange={(e) => setHistAno(e.target.value)}
+                            placeholder="Ex: 2026"
+                            className="w-full bg-emerald-950 border border-emerald-700 text-white text-xs font-bold p-2 rounded-lg focus:outline-none"
+                            required
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold text-emerald-300 mb-1">⭐ Prêmio Mangabeira:</label>
+                          <input
+                            type="text"
+                            value={histMangabeira}
+                            onChange={(e) => setHistMangabeira(e.target.value)}
+                            placeholder="Ex: Adriano (65 pts)"
+                            className="w-full bg-emerald-950 border border-emerald-700 text-white text-xs p-2 rounded-lg focus:outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold text-red-400 mb-1">⚽ Prêmio Brocador:</label>
+                          <input
+                            type="text"
+                            value={histBrocador}
+                            onChange={(e) => setHistBrocador(e.target.value)}
+                            placeholder="Ex: Rodrigo (45 Gols)"
+                            className="w-full bg-emerald-950 border border-emerald-700 text-white text-xs p-2 rounded-lg focus:outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold text-amber-400 mb-1">🧤 Prêmio César:</label>
+                          <input
+                            type="text"
+                            value={histCesar}
+                            onChange={(e) => setHistCesar(e.target.value)}
+                            placeholder="Ex: Tellê (79 pts)"
+                            className="w-full bg-emerald-950 border border-emerald-700 text-white text-xs p-2 rounded-lg focus:outline-none"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div className="sm:col-span-1">
+                          <label className="block text-[11px] font-bold text-purple-300 mb-1">🏆 Time Campeão:</label>
+                          <input
+                            type="text"
+                            value={histTimeNome}
+                            onChange={(e) => setHistTimeNome(e.target.value)}
+                            placeholder="Ex: Cabo Verde"
+                            className="w-full bg-emerald-950 border border-emerald-700 text-white text-xs p-2 rounded-lg focus:outline-none"
+                          />
+                        </div>
+                        <div className="sm:col-span-2">
+                          <label className="block text-[11px] font-bold text-emerald-400 mb-1">Elenco do Time Campeão:</label>
+                          <input
+                            type="text"
+                            value={histTimeElenco}
+                            onChange={(e) => setHistTimeElenco(e.target.value)}
+                            placeholder="Separe os nomes por vírgula..."
+                            className="w-full bg-emerald-950 border border-emerald-700 text-white text-xs p-2 rounded-lg focus:outline-none"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-bold text-teal-300 mb-1">🌟 Seleção do Ano:</label>
+                        <input
+                          type="text"
+                          value={histSelecao}
+                          onChange={(e) => setHistSelecao(e.target.value)}
+                          placeholder="Separe os nomes por vírgula..."
+                          className="w-full bg-emerald-950 border border-emerald-700 text-white text-xs p-2 rounded-lg focus:outline-none"
+                        />
+                      </div>
+
+                      <div className="flex justify-end gap-2 pt-2">
+                        <button
+                          type="button"
+                          onClick={limparFormHistorico}
+                          className="bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs px-4 py-2 rounded-xl"
+                        >
+                          Limpar Campos
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={salvandoHist}
+                          className="bg-purple-600 hover:bg-purple-500 text-white font-black text-xs px-5 py-2 rounded-xl shadow"
+                        >
+                          {salvandoHist ? 'Salvando...' : '💾 Salvar no Histórico'}
+                        </button>
+                      </div>
+                    </form>
+
+                    <div className="space-y-2">
+                      <h4 className="text-xs font-black uppercase text-emerald-300">Edições existentes (clique em Editar para carregar no formulário):</h4>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {historicoCampeoes.map(item => (
+                          <div key={item.ano} className="bg-[#02130e] p-3 rounded-xl border border-emerald-800 flex items-center justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="font-black text-purple-300 text-sm">Edição {item.ano}</p>
+                              <p className="text-[11px] text-emerald-200/70 truncate">
+                                Mangabeira: {item.mangabeira} • Campeão: {item.timeCampeaoNome}
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-1.5 flex-shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => preencherFormHistorico(item)}
+                                className="bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-slate-950 border border-amber-500/40 text-[10px] font-bold px-2.5 py-1 rounded-lg transition-all"
+                              >
+                                ✏️ Editar
+                              </button>
+                              {historicoCampeoesBanco.some(b => String(b.ano) === String(item.ano)) && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleExcluirHistorico(item.ano)}
+                                  className="bg-red-500/20 hover:bg-red-600 text-red-300 hover:text-white border border-red-500/40 text-[10px] font-bold px-2 py-1 rounded-lg transition-all"
+                                >
+                                  🗑️
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
 
                 {subAbaAdmin === 'sumula' && (
                   <form onSubmit={handleSalvarJogo} className="space-y-5 max-w-4xl mx-auto">
