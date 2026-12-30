@@ -1358,6 +1358,7 @@ export default function App() {
       // Sequência atual (a partir do último jogo para trás)
       let invencibilidadeAtual = 0;
       let vitoriasSeguidasAtual = 0;
+      let derrotasSeguidasAtual = 0;
       for (let i = p.resultados.length - 1; i >= 0; i--) {
         if (p.resultados[i] !== 'D') invencibilidadeAtual += 1;
         else break;
@@ -1366,13 +1367,49 @@ export default function App() {
         if (p.resultados[i] === 'V') vitoriasSeguidasAtual += 1;
         else break;
       }
+      for (let i = p.resultados.length - 1; i >= 0; i--) {
+        if (p.resultados[i] === 'D') derrotasSeguidasAtual += 1;
+        else break;
+      }
+
+      // Recordes históricos no período (mesmo que já tenham zerado)
+      let maiorSeqDerrotas = 0;
+      let contadorTempD = 0;
+      let maiorSeqInvencibilidade = 0;
+      let contadorTempInv = 0;
+      let maiorSeqVitorias = 0;
+      let contadorTempV = 0;
+
+      for (let i = 0; i < p.resultados.length; i++) {
+        const res = p.resultados[i];
+        if (res === 'D') {
+          contadorTempD += 1;
+          if (contadorTempD > maiorSeqDerrotas) maiorSeqDerrotas = contadorTempD;
+          contadorTempInv = 0;
+          contadorTempV = 0;
+        } else {
+          contadorTempD = 0;
+          contadorTempInv += 1;
+          if (contadorTempInv > maiorSeqInvencibilidade) maiorSeqInvencibilidade = contadorTempInv;
+          if (res === 'V') {
+            contadorTempV += 1;
+            if (contadorTempV > maiorSeqVitorias) maiorSeqVitorias = contadorTempV;
+          } else {
+            contadorTempV = 0;
+          }
+        }
+      }
 
       return {
         ...p,
         aproveitamento,
         mediaGols,
         invencibilidadeAtual,
-        vitoriasSeguidasAtual
+        vitoriasSeguidasAtual,
+        derrotasSeguidasAtual,
+        maiorSeqDerrotas,
+        maiorSeqInvencibilidade,
+        maiorSeqVitorias
       };
     });
 
@@ -1380,7 +1417,12 @@ export default function App() {
     const maisVitorias = [...jogadores].sort((a, b) => b.vitorias - a.vitorias || b.aproveitamento - a.aproveitamento)[0] || null;
     const melhorAproveitamento = [...jogadores].sort((a, b) => b.aproveitamento - a.aproveitamento || b.jogos - a.jogos);
     const melhorMediaGols = [...jogadores].sort((a, b) => b.mediaGols - a.mediaGols || b.gols - a.gols);
-    const topInvencibilidade = [...jogadores].sort((a, b) => b.invencibilidadeAtual - a.invencibilidadeAtual || b.vitoriasSeguidasAtual - a.vitoriasSeguidasAtual);
+    const topInvencibilidade = [...jogadores]
+      .filter(p => p.maiorSeqInvencibilidade > 0)
+      .sort((a, b) => b.maiorSeqInvencibilidade - a.maiorSeqInvencibilidade || b.maiorSeqVitorias - a.maiorSeqVitorias || b.invencibilidadeAtual - a.invencibilidadeAtual);
+    const topDerrotasSeguidas = [...jogadores]
+      .filter(p => p.maiorSeqDerrotas > 0)
+      .sort((a, b) => b.maiorSeqDerrotas - a.maiorSeqDerrotas || b.derrotasSeguidasAtual - a.derrotasSeguidasAtual || b.derrotas - a.derrotas);
     const topHatTricks = [...jogadores]
       .filter(p => p.hatTricks > 0 || p.dobradinhas > 0)
       .sort((a, b) => b.hatTricks - a.hatTricks || b.dobradinhas - a.dobradinhas || b.gols - a.gols);
@@ -1406,6 +1448,7 @@ export default function App() {
       melhorAproveitamento,
       melhorMediaGols,
       topInvencibilidade,
+      topDerrotasSeguidas,
       topHatTricks,
       topDuplas
     };
@@ -2743,16 +2786,48 @@ export default function App() {
                     </p>
                   </div>
 
-                  <div className="bg-[#02130e] p-4 rounded-xl border border-amber-500/30 shadow">
-                    <span className="text-[10px] font-bold uppercase text-amber-400">🔥 Maior Goleada</span>
+                  <div
+                    onClick={() => {
+                      if (estatisticas.maiorGoleada?.data) {
+                        setDataSelecionada(estatisticas.maiorGoleada.data);
+                        setAba('jogos');
+                      }
+                    }}
+                    className={`bg-[#02130e] p-4 rounded-xl border border-amber-500/30 shadow transition-all ${
+                      estatisticas.maiorGoleada?.data ? 'cursor-pointer hover:border-amber-400 hover:bg-amber-950/20' : ''
+                    }`}
+                    title={estatisticas.maiorGoleada?.data ? 'Clique para abrir esta rodada em Jogos da Rodada' : ''}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-bold uppercase text-amber-400">🔥 Maior Goleada</span>
+                      {estatisticas.maiorGoleada?.data && (
+                        <span className="text-[9px] font-bold text-amber-300/80 bg-amber-500/10 px-1.5 py-0.5 rounded">Ver rodada →</span>
+                      )}
+                    </div>
                     <p className="text-2xl font-black text-white mt-1">{estatisticas.maiorGoleada?.placar || '-'}</p>
                     <p className="text-[11px] text-emerald-200/60 mt-0.5">
                       {estatisticas.maiorGoleada ? `${estatisticas.maiorGoleada.vencedor} • ${estatisticas.maiorGoleada.data}` : '-'}
                     </p>
                   </div>
 
-                  <div className="bg-[#02130e] p-4 rounded-xl border border-red-500/30 shadow">
-                    <span className="text-[10px] font-bold uppercase text-red-400">💥 Partida com Mais Gols</span>
+                  <div
+                    onClick={() => {
+                      if (estatisticas.partidaMaisGols?.data) {
+                        setDataSelecionada(estatisticas.partidaMaisGols.data);
+                        setAba('jogos');
+                      }
+                    }}
+                    className={`bg-[#02130e] p-4 rounded-xl border border-red-500/30 shadow transition-all ${
+                      estatisticas.partidaMaisGols?.data ? 'cursor-pointer hover:border-red-400 hover:bg-red-950/20' : ''
+                    }`}
+                    title={estatisticas.partidaMaisGols?.data ? 'Clique para abrir esta rodada em Jogos da Rodada' : ''}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-bold uppercase text-red-400">💥 Partida com Mais Gols</span>
+                      {estatisticas.partidaMaisGols?.data && (
+                        <span className="text-[9px] font-bold text-red-300/80 bg-red-500/10 px-1.5 py-0.5 rounded">Ver rodada →</span>
+                      )}
+                    </div>
                     <p className="text-2xl font-black text-white mt-1">{estatisticas.partidaMaisGols?.placar || '-'}</p>
                     <p className="text-[11px] text-emerald-200/60 mt-0.5">
                       {estatisticas.partidaMaisGols ? `${estatisticas.partidaMaisGols.total} gols • ${estatisticas.partidaMaisGols.data}` : '-'}
@@ -2810,35 +2885,84 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Grade: Sequência/Invencibilidade e Recorde de Hat-Tricks/Dobradinhas */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* Grade: Sequência/Invencibilidade, Sequência de Derrotas e Recorde de Hat-Tricks/Dobradinhas */}
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                   <div className="bg-[#02130e] p-4 rounded-2xl border border-emerald-900/70">
                     <h3 className="text-base font-black text-emerald-300 mb-1">
-                      🛡️ Sequência Atual / Invencibilidade
+                      🛡️ Recorde de Invencibilidade
                     </h3>
                     <p className="text-emerald-200/60 text-xs mb-3">
-                      Jogos seguidos sem perder e sequência atual de vitórias
+                      Maior sequência sem perder e vitórias seguidas no período
                     </p>
                     <div className="overflow-x-auto max-h-72 overflow-y-auto">
                       <table className="w-full text-left border-collapse">
                         <thead className="sticky top-0 bg-emerald-950 text-[10px] font-black uppercase text-emerald-300 border-b border-emerald-800">
                           <tr>
                             <th className="p-2">Atleta</th>
-                            <th className="p-2 text-center">Sem Perder</th>
-                            <th className="p-2 text-right">Vitórias Seg.</th>
+                            <th className="p-2 text-center">Invenc.</th>
+                            <th className="p-2 text-center">Vit. Seg.</th>
+                            <th className="p-2 text-right">Atual</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-emerald-900/40 text-xs">
                           {estatisticas.topInvencibilidade.slice(0, 15).map(p => (
                             <tr key={p.nome} className="hover:bg-emerald-900/20">
                               <td className="p-2 font-extrabold text-white">{p.nome}</td>
-                              <td className="p-2 text-center font-black text-emerald-400">{p.invencibilidadeAtual} {p.invencibilidadeAtual === 1 ? 'jogo' : 'jogos'}</td>
-                              <td className="p-2 text-right font-bold text-amber-300">{p.vitoriasSeguidasAtual}V</td>
+                              <td className="p-2 text-center font-black text-emerald-400">{p.maiorSeqInvencibilidade} {p.maiorSeqInvencibilidade === 1 ? 'jogo' : 'jogos'}</td>
+                              <td className="p-2 text-center font-bold text-amber-300">{p.maiorSeqVitorias}V</td>
+                              <td className="p-2 text-right font-bold">
+                                {p.invencibilidadeAtual > 0 ? (
+                                  <span className="text-emerald-300">{p.invencibilidadeAtual} seg.</span>
+                                ) : (
+                                  <span className="text-red-400/80 text-[10px]">Zerou</span>
+                                )}
+                              </td>
                             </tr>
                           ))}
                         </tbody>
                       </table>
                     </div>
+                  </div>
+
+                  <div className="bg-[#02130e] p-4 rounded-2xl border border-red-900/50">
+                    <h3 className="text-base font-black text-red-400 mb-1">
+                      📉 Recorde de Derrotas Seguidas
+                    </h3>
+                    <p className="text-emerald-200/60 text-xs mb-3">
+                      Maior sequência registrada no período (mesmo se já tiver zerado)
+                    </p>
+                    {estatisticas.topDerrotasSeguidas.length === 0 ? (
+                      <p className="text-xs text-emerald-200/60 py-6 text-center">
+                        Nenhum atleta registrou derrotas neste período.
+                      </p>
+                    ) : (
+                      <div className="overflow-x-auto max-h-72 overflow-y-auto">
+                        <table className="w-full text-left border-collapse">
+                          <thead className="sticky top-0 bg-emerald-950 text-[10px] font-black uppercase text-red-300 border-b border-emerald-800">
+                            <tr>
+                              <th className="p-2">Atleta</th>
+                              <th className="p-2 text-center">Recorde</th>
+                              <th className="p-2 text-right">Atual</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-emerald-900/40 text-xs">
+                            {estatisticas.topDerrotasSeguidas.map(p => (
+                              <tr key={p.nome} className="hover:bg-red-950/20">
+                                <td className="p-2 font-extrabold text-white">{p.nome}</td>
+                                <td className="p-2 text-center font-black text-red-400">{p.maiorSeqDerrotas} {p.maiorSeqDerrotas === 1 ? 'derrota' : 'derrotas'}</td>
+                                <td className="p-2 text-right font-bold">
+                                  {p.derrotasSeguidasAtual > 0 ? (
+                                    <span className="text-red-300">{p.derrotasSeguidasAtual} seg.</span>
+                                  ) : (
+                                    <span className="text-emerald-400/80 text-[10px]">Zerou</span>
+                                  )}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
                   </div>
 
                   <div className="bg-[#02130e] p-4 rounded-2xl border border-emerald-900/70">
