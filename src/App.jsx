@@ -2835,12 +2835,15 @@ export default function App() {
                   </div>
 
                   <div className="bg-[#02130e] p-4 rounded-xl border border-emerald-500/30 shadow">
-                    <span className="text-[10px] font-bold uppercase text-emerald-400">🏃 Mais Fominha / Mais Vitórias</span>
+                    <span className="text-[10px] font-bold uppercase text-emerald-400">🏃 Destaques Individuais</span>
                     <p className="text-sm font-black text-white mt-1.5 truncate">
                       Fominha: <span className="text-emerald-300">{estatisticas.maisFominha?.nome || '-'}</span> ({estatisticas.maisFominha?.jogos || 0}J)
                     </p>
                     <p className="text-sm font-black text-white mt-0.5 truncate">
                       Vitórias: <span className="text-amber-300">{estatisticas.maisVitorias?.nome || '-'}</span> ({estatisticas.maisVitorias?.vitorias || 0}V)
+                    </p>
+                    <p className="text-sm font-black text-white mt-0.5 truncate">
+                      Seq. Derrotas: <span className="text-red-400">{estatisticas.topDerrotasSeguidas[0]?.nome || '-'}</span> ({estatisticas.topDerrotasSeguidas[0]?.maiorSeqDerrotas || 0}D)
                     </p>
                   </div>
                 </div>
