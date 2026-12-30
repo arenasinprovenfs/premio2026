@@ -1966,8 +1966,6 @@ export default function App() {
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <SeletorTemporadaPremios />
-
                 {historicoDaTemporada.length > 0 && (
                   <div className="flex items-center gap-1.5 bg-[#02130e] p-1.5 rounded-xl border border-emerald-800">
                     <span className="text-[10px] font-bold text-emerald-400 uppercase">📅 Data:</span>
@@ -2164,7 +2162,6 @@ export default function App() {
                   {temporadaJogos === '2026' ? 'Arquivo histórico da temporada 2026' : 'Temporada oficial 2027 em andamento'}
                 </p>
               </div>
-              <SeletorTemporadaPremios />
             </div>
             
             <div className="overflow-x-auto">
@@ -2201,7 +2198,6 @@ export default function App() {
                   {temporadaJogos === '2026' ? 'Arquivo histórico da temporada 2026' : 'Temporada oficial 2027 em andamento'}
                 </p>
               </div>
-              <SeletorTemporadaPremios />
             </div>
 
             <div className="overflow-x-auto">
@@ -2238,7 +2234,6 @@ export default function App() {
                   {temporadaJogos === '2026' ? 'Arquivo histórico da temporada 2026' : 'Temporada oficial 2027 em andamento'}
                 </p>
               </div>
-              <SeletorTemporadaPremios />
             </div>
 
             <div className="overflow-x-auto">
@@ -2294,7 +2289,6 @@ export default function App() {
                 </p>
 
                 <div className="flex flex-wrap justify-center gap-2 pt-3">
-                  <SeletorTemporadaPremios />
                   <button
                     type="button"
                     onClick={handleBaixarPrintCampeoes}
