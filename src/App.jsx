@@ -231,6 +231,7 @@ export default function App() {
   const [subAbaAdmin, setSubAbaAdmin] = useState('sumula');
   const [historico, setHistorico] = useState([]);
   const [dataSelecionada, setDataSelecionada] = useState('');
+  const [temporadaJogos, setTemporadaJogos] = useState('2027');
 
   // Banco do Histórico de Campeões no Firestore
   const [historicoCampeoesBanco, setHistoricoCampeoesBanco] = useState([]);
@@ -462,16 +463,17 @@ export default function App() {
   }, [patrocinadoresBanco, patrocinadoresSelecionadosIds]);
 
   useEffect(() => {
-    if (historico.length > 0 && !dataSelecionada) {
-      setDataSelecionada(historico[0].data);
+    const daTemp = historico.filter(r => r.data.endsWith(`/${temporadaJogos}`));
+    if (daTemp.length > 0 && !daTemp.some(r => r.data === dataSelecionada)) {
+      setDataSelecionada(daTemp[0].data);
     }
-  }, [historico, dataSelecionada]);
+  }, [historico, dataSelecionada, temporadaJogos]);
 
   const [senhaInput, setSenhaInput] = useState('');
   const [autenticado, setAutenticado] = useState(false);
 
   const [jogoEditandoId, setJogoEditandoId] = useState(null);
-  const [dataJogo, setDataJogo] = useState('2026-12-09');
+  const [dataJogo, setDataJogo] = useState('2027-01-02');
   const [goleiroA, setGoleiroA] = useState(GOLEIROS_OPCOES[0]);
   const [goleiroB, setGoleiroB] = useState(GOLEIROS_OPCOES[1]);
   const [jogadoresA, setJogadoresA] = useState([]);
@@ -489,7 +491,7 @@ export default function App() {
   const [logoArenaImg, setLogoArenaImg] = useState(null);
   const [tituloPost, setTituloPost] = useState('REIS DO SÁBADO');
   const [subtituloPost, setSubtituloPost] = useState('Donos do campo, senhores da resenha!');
-  const [dataPostTexto, setDataPostTexto] = useState('EDIÇÃO DE SÁBADO • 2026');
+  const [dataPostTexto, setDataPostTexto] = useState('ANO - 2027');
   const [jogadorHatTrick, setJogadorHatTrick] = useState('Rodrigo');
   const [golsHatTrick, setGolsHatTrick] = useState(3);
   const [zoomFoto, setZoomFoto] = useState(1);
@@ -1120,6 +1122,10 @@ export default function App() {
     try {
       await setDoc(doc(db, "partidas", idJogo), jogoObjeto);
       alert(jogoEditandoId ? 'Súmula atualizada no Cloud Firestore!' : 'Nova partida salva no Cloud Firestore!');
+      const anoSalvo = dataFormatada.split('/')[2];
+      if (anoSalvo === '2026' || anoSalvo === '2027') {
+        setTemporadaJogos(anoSalvo);
+      }
       setDataSelecionada(dataFormatada);
       resetForm();
       setAba('jogos');
@@ -1731,7 +1737,8 @@ export default function App() {
     }, 'image/png');
   };
 
-  const rodadaAtual = historico.find(r => r.data === dataSelecionada) || historico[0];
+  const historicoDaTemporada = historico.filter(r => r.data.endsWith(`/${temporadaJogos}`));
+  const rodadaAtual = historicoDaTemporada.find(r => r.data === dataSelecionada) || historicoDaTemporada[0];
 
   const listaGolsTimeA = Array.from(new Set([
     ...(goleiroA ? [goleiroA] : []),
@@ -1913,33 +1920,60 @@ export default function App() {
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-4 border-b border-emerald-900/60 pb-3">
               <div>
                 <h2 className="text-xl font-bold text-teal-300 flex items-center gap-1.5">
-                  ⚽ Súmula e Resultados das Partidas
+                  ⚽ Súmula e Resultados das Partidas ({temporadaJogos})
                 </h2>
-                <p className="text-emerald-200/60 text-xs">Histórico completo de partidas em tempo real</p>
+                <p className="text-emerald-200/60 text-xs">
+                  {temporadaJogos === '2026' ? 'Arquivo histórico da temporada 2026' : 'Temporada oficial 2027 em andamento'}
+                </p>
               </div>
 
-              {historico.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2">
                 <div className="flex items-center gap-1.5 bg-[#02130e] p-1.5 rounded-xl border border-emerald-800">
-                  <span className="text-[10px] font-bold text-emerald-400 uppercase">📅 Data:</span>
+                  <span className="text-[10px] font-bold text-amber-400 uppercase">🗂️ Ano:</span>
                   <select 
-                    value={dataSelecionada} 
-                    onChange={(e) => setDataSelecionada(e.target.value)}
-                    className="bg-emerald-950 text-white font-bold text-xs px-2 py-1 rounded-lg border border-emerald-700 focus:outline-none"
+                    value={temporadaJogos} 
+                    onChange={(e) => {
+                      const novaTemp = e.target.value;
+                      setTemporadaJogos(novaTemp);
+                      const prim = historico.find(r => r.data.endsWith(`/${novaTemp}`));
+                      setDataSelecionada(prim ? prim.data : '');
+                    }}
+                    className="bg-emerald-950 text-amber-300 font-bold text-xs px-2 py-1 rounded-lg border border-emerald-700 focus:outline-none"
                   >
-                    {historico.map(r => (
-                      <option key={r.data} value={r.data}>
-                        {r.data} ({r.jogos.length} {r.jogos.length > 1 ? 'partidas' : 'partida'})
-                      </option>
-                    ))}
+                    <option value="2027">2027 (Atual)</option>
+                    <option value="2026">2026 (Arquivada)</option>
                   </select>
                 </div>
-              )}
+
+                {historicoDaTemporada.length > 0 && (
+                  <div className="flex items-center gap-1.5 bg-[#02130e] p-1.5 rounded-xl border border-emerald-800">
+                    <span className="text-[10px] font-bold text-emerald-400 uppercase">📅 Data:</span>
+                    <select 
+                      value={rodadaAtual?.data || ''} 
+                      onChange={(e) => setDataSelecionada(e.target.value)}
+                      className="bg-emerald-950 text-white font-bold text-xs px-2 py-1 rounded-lg border border-emerald-700 focus:outline-none"
+                    >
+                      {historicoDaTemporada.map(r => (
+                        <option key={r.data} value={r.data}>
+                          {r.data} ({r.jogos.length} {r.jogos.length > 1 ? 'partidas' : 'partida'})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </div>
             </div>
 
-            {historico.length === 0 ? (
+            {historicoDaTemporada.length === 0 ? (
               <div className="text-center py-8 bg-[#02130e]/80 rounded-xl border border-emerald-900/60">
-                <p className="text-base font-bold text-emerald-300">Nenhuma rodada cadastrada ainda!</p>
-                <p className="text-xs text-emerald-200/60 mt-1">Acesse a aba "➕ Cadastrar" para inserir a primeira partida.</p>
+                <p className="text-base font-bold text-emerald-300">
+                  Nenhuma rodada cadastrada em {temporadaJogos} ainda!
+                </p>
+                <p className="text-xs text-emerald-200/60 mt-1">
+                  {temporadaJogos === '2027'
+                    ? 'A temporada 2027 está aberta! Acesse "➕ Cadastrar" para lançar a primeira partida.'
+                    : 'Nenhum registro encontrado para 2026.'}
+                </p>
               </div>
             ) : (
               <div className="space-y-6">
