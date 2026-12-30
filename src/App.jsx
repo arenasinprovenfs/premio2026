@@ -1963,7 +1963,7 @@ export default function App() {
                   ⚽ Súmula e Resultados das Partidas
                 </h2>
                 <p className="text-emerald-200/60 text-xs sm:text-sm">
-                  {temporadaJogos === '2026' ? 'Arquivo histórico da temporada 2026' : 'Temporada oficial 2027 em andamento'}
+                  {temporadaJogos === '2026' ? 'Temporada 2026' : 'Temporada 2027'}
                 </p>
               </div>
 
@@ -2161,7 +2161,7 @@ export default function App() {
                   Prêmio Mangabeira - Craque do Campeonato
                 </h2>
                 <p className="text-emerald-200/60 text-xs sm:text-sm">
-                  {temporadaJogos === '2026' ? 'Arquivo histórico da temporada 2026' : 'Temporada oficial 2027 em andamento'}
+                  {temporadaJogos === '2026' ? 'Temporada 2026' : 'Temporada 2027'}
                 </p>
               </div>
             </div>
@@ -2197,7 +2197,7 @@ export default function App() {
                   Prêmio Brocador - Artilharia
                 </h2>
                 <p className="text-emerald-200/60 text-xs sm:text-sm">
-                  {temporadaJogos === '2026' ? 'Arquivo histórico da temporada 2026' : 'Temporada oficial 2027 em andamento'}
+                  {temporadaJogos === '2026' ? 'Temporada 2026' : 'Temporada 2027'}
                 </p>
               </div>
             </div>
@@ -2233,7 +2233,7 @@ export default function App() {
                   Prêmio César - Desempenho de Goleiros
                 </h2>
                 <p className="text-emerald-200/60 text-xs sm:text-sm">
-                  {temporadaJogos === '2026' ? 'Arquivo histórico da temporada 2026' : 'Temporada oficial 2027 em andamento'}
+                  {temporadaJogos === '2026' ? 'Temporada 2026' : 'Temporada 2027'}
                 </p>
               </div>
             </div>
