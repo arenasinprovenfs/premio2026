@@ -1268,7 +1268,6 @@ export default function App() {
           derrotas: 0,
           pontos: 0,
           gols: 0,
-          dobradinhas: 0,
           hatTricks: 0,
           resultados: [] // 'V', 'E', 'D' em ordem cronológica
         };
@@ -1344,7 +1343,6 @@ export default function App() {
           if (g.jogador && g.jogador !== "Convidado" && g.jogador !== "Gol. Convidado" && !g.jogador.includes("Gol Contra")) {
             const p = getJog(g.jogador);
             p.gols += g.quantidade;
-            if (g.quantidade === 2) p.dobradinhas += 1;
             if (g.quantidade >= 3) p.hatTricks += 1;
           }
         });
@@ -1424,8 +1422,8 @@ export default function App() {
       .filter(p => p.maiorSeqDerrotas > 0)
       .sort((a, b) => b.maiorSeqDerrotas - a.maiorSeqDerrotas || b.derrotasSeguidasAtual - a.derrotasSeguidasAtual || b.derrotas - a.derrotas);
     const topHatTricks = [...jogadores]
-      .filter(p => p.hatTricks > 0 || p.dobradinhas > 0)
-      .sort((a, b) => b.hatTricks - a.hatTricks || b.dobradinhas - a.dobradinhas || b.gols - a.gols);
+      .filter(p => p.hatTricks > 0)
+      .sort((a, b) => b.hatTricks - a.hatTricks || b.gols - a.gols);
 
     const topDuplas = Object.values(duplasMap)
       .map(d => ({
@@ -2888,7 +2886,7 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Grade: Sequência/Invencibilidade, Sequência de Derrotas e Recorde de Hat-Tricks/Dobradinhas */}
+                {/* Grade: Sequência/Invencibilidade, Sequência de Derrotas e Recorde de Hat-Tricks */}
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                   <div className="bg-[#02130e] p-4 rounded-2xl border border-emerald-900/70">
                     <h3 className="text-base font-black text-emerald-300 mb-1">
@@ -2970,14 +2968,14 @@ export default function App() {
 
                   <div className="bg-[#02130e] p-4 rounded-2xl border border-emerald-900/70">
                     <h3 className="text-base font-black text-red-400 mb-1">
-                      🎩 Hat-Tricks (3+) e Dobradinhas (2 gols)
+                      🎩 Hat-Tricks (3+ gols)
                     </h3>
                     <p className="text-emerald-200/60 text-xs mb-3">
-                      Quantas vezes o jogador marcou 2 ou 3+ gols em uma mesma partida
+                      Quantas vezes o jogador marcou 3 ou mais gols em uma mesma partida
                     </p>
                     {estatisticas.topHatTricks.length === 0 ? (
                       <p className="text-xs text-emerald-200/60 py-6 text-center">
-                        Ainda não há dobradinhas ou hat-tricks registrados nesta temporada.
+                        Ainda não há hat-tricks registrados nesta temporada.
                       </p>
                     ) : (
                       <div className="overflow-x-auto max-h-72 overflow-y-auto">
@@ -2985,16 +2983,14 @@ export default function App() {
                           <thead className="sticky top-0 bg-emerald-950 text-[10px] font-black uppercase text-red-300 border-b border-emerald-800">
                             <tr>
                               <th className="p-2">Atleta</th>
-                              <th className="p-2 text-center">Hat-Tricks (3+)</th>
-                              <th className="p-2 text-right">Dobradinhas (2)</th>
+                              <th className="p-2 text-right">Hat-Tricks (3+)</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-emerald-900/40 text-xs">
                             {estatisticas.topHatTricks.map(p => (
                               <tr key={p.nome} className="hover:bg-emerald-900/20">
                                 <td className="p-2 font-extrabold text-white">{p.nome}</td>
-                                <td className="p-2 text-center font-black text-red-400">{p.hatTricks}</td>
-                                <td className="p-2 text-right font-bold text-amber-300">{p.dobradinhas}</td>
+                                <td className="p-2 text-right font-black text-red-400">{p.hatTricks}</td>
                               </tr>
                             ))}
                           </tbody>
