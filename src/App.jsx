@@ -70,73 +70,6 @@ const dadosCesarBase = [
   { nome: 'Adriel', pontos: 1, golsSofridos: 2 }
 ];
 
-const TORNEIO_ANOS = ['2026', '2027'];
-
-const TORNEIO_TIMES = {
-  "OLIMPO": {
-    grupo: "A",
-    cor: "border-orange-500/70 bg-orange-950/30",
-    badge: "bg-orange-500 text-slate-950",
-    elenco: ["Baianinho", "Miskinis", "Talisca", "Otaner", "Adriano", "André", "Jandir", "M. Yuri", "Gilberto"]
-  },
-  "BONNA MASSA": {
-    grupo: "A",
-    cor: "border-yellow-400/70 bg-yellow-950/30",
-    badge: "bg-yellow-400 text-slate-950",
-    elenco: ["Caio", "Robério", "Canário", "Nando", "Leo Vasconcelos", "Gamarra", "Vitinho", "Ricardo", "Amaury"]
-  },
-  "RS CONSTRUÇÕES": {
-    grupo: "A",
-    cor: "border-slate-300/70 bg-slate-900/50",
-    badge: "bg-slate-200 text-slate-950",
-    elenco: ["Joabe", "Ícaro", "Michel", "Xinha", "Reinaldo", "Raul", "Diniz", "Lucas", "Matheus"]
-  },
-  "ALIANÇA AUTOMÓVEIS": {
-    grupo: "B",
-    cor: "border-blue-500/70 bg-blue-950/30",
-    badge: "bg-blue-500 text-white",
-    elenco: ["Roberto", "Albino", "PJ", "R. Mateus", "Murilo", "Day", "Rodrigo", "Gutto", "Capela"]
-  },
-  "MM EMPLACAMENTOS": {
-    grupo: "B",
-    cor: "border-cyan-400/70 bg-cyan-950/30",
-    badge: "bg-cyan-400 text-slate-950",
-    elenco: ["Adriel", "Marcelinho", "Marcola", "Harley", "Gusta", "Morais", "Jefinho", "Neto", "Jonathan"]
-  },
-  "FINANCE": {
-    grupo: "B",
-    cor: "border-emerald-400/70 bg-emerald-950/40",
-    badge: "bg-emerald-400 text-slate-950",
-    elenco: ["Tellê", "Garcia", "Ballet", "Dyeggo", "Carioca", "Minuano", "Rafa", "João Alexandre", "Oliveira"]
-  }
-};
-
-const TORNEIO_JOGOS_BASE = [
-  { id: "g1", horario: "5:45", fase: "GRUPO A", timeA: "OLIMPO", timeB: "BONNA MASSA" },
-  { id: "g2", horario: "6:15", fase: "GRUPO B", timeA: "ALIANÇA AUTOMÓVEIS", timeB: "MM EMPLACAMENTOS" },
-  { id: "g3", horario: "6:45", fase: "GRUPO A", timeA: "RS CONSTRUÇÕES", timeB: "OLIMPO" },
-  { id: "g4", horario: "7:15", fase: "GRUPO B", timeA: "FINANCE", timeB: "ALIANÇA AUTOMÓVEIS" },
-  { id: "g5", horario: "7:45", fase: "GRUPO A", timeA: "BONNA MASSA", timeB: "RS CONSTRUÇÕES" },
-  { id: "g6", horario: "8:15", fase: "GRUPO B", timeA: "MM EMPLACAMENTOS", timeB: "FINANCE" },
-  { id: "s1", horario: "8:45", fase: "SEMIFINAL 1", timeA: null, timeB: null },
-  { id: "s2", horario: "9:15", fase: "SEMIFINAL 2", timeA: null, timeB: null },
-  { id: "f1", horario: "9:45", fase: "GRANDE FINAL", timeA: null, timeB: null }
-];
-
-const criarEstadoInicialTorneio = () => {
-  const obj = {};
-  TORNEIO_JOGOS_BASE.forEach(j => {
-    obj[j.id] = {
-      golsA: {}, golsB: {},
-      amarelosA: {}, amarelosB: {},
-      vermelhosA: {}, vermelhosB: {},
-      encerrado: false,
-      penaltisA: '', penaltisB: ''
-    };
-  });
-  return obj;
-};
-
 const historicoCampeoesBase = [
   {
     ano: 2025,
@@ -224,7 +157,6 @@ const otimizarLogoParaBanco = (file) => {
 
 export default function App() {
   const [aba, setAba] = useState('geral');
-  const [anoTorneio, setAnoTorneio] = useState('2026');
   const [subAbaAdmin, setSubAbaAdmin] = useState('sumula');
   const [historico, setHistorico] = useState([]);
   const [dataSelecionada, setDataSelecionada] = useState('');
@@ -331,30 +263,11 @@ export default function App() {
         }
         ctx.restore();
       }
-      if (vivas > 0) {
-        fogosAnimRef.current = requestAnimationFrame(animar);
-      } else {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        fogosAnimRef.current = null;
-      }
+      if (vivas > 0) fogosAnimRef.current = requestAnimationFrame(animar);
+      else { ctx.clearRect(0, 0, canvas.width, canvas.height); fogosAnimRef.current = null; }
     };
     animar();
   };
-
-  const [torneioDados, setTorneioDados] = useState(criarEstadoInicialTorneio());
-  const [jogoTorneioAberto, setJogoTorneioAberto] = useState(null);
-
-  useEffect(() => {
-    setJogoTorneioAberto(null);
-    const unsub = onSnapshot(doc(db, "torneio", anoTorneio), (snapshot) => {
-      if (snapshot.exists()) {
-        setTorneioDados({ ...criarEstadoInicialTorneio(), ...snapshot.data() });
-      } else {
-        setTorneioDados(criarEstadoInicialTorneio());
-      }
-    });
-    return () => unsub();
-  }, [anoTorneio]);
 
   const [patrocinadoresBanco, setPatrocinadoresBanco] = useState([]);
   const [patrocinadoresSelecionadosIds, setPatrocinadoresSelecionadosIds] = useState([]);
@@ -399,9 +312,7 @@ export default function App() {
       const lista = snapshot.docs.map(d => d.data()).sort((a, b) => (a.ordem || 0) - (b.ordem || 0));
       setPatrocinadoresBanco(lista);
       setPatrocinadoresSelecionadosIds((prev) => {
-        if (prev.length === 0 && lista.length > 0) {
-          return lista.filter(p => p.ativoPadrao !== false).slice(0, 6).map(p => p.id);
-        }
+        if (prev.length === 0 && lista.length > 0) return lista.filter(p => p.ativoPadrao !== false).slice(0, 6).map(p => p.id);
         return prev.filter(id => lista.some(p => p.id === id));
       });
     });
@@ -410,10 +321,7 @@ export default function App() {
 
   useEffect(() => {
     const selecionados = patrocinadoresBanco.filter(p => patrocinadoresSelecionadosIds.includes(p.id));
-    if (selecionados.length === 0) {
-      setPatrocinadoresCarregadosImgs([]);
-      return;
-    }
+    if (selecionados.length === 0) { setPatrocinadoresCarregadosImgs([]); return; }
     Promise.all(
       selecionados.map((p) => new Promise((resolve) => {
         const img = new Image();
@@ -465,144 +373,6 @@ export default function App() {
     imgLogo.src = '/logo.png';
     imgLogo.onload = () => setLogoArenaImg(imgLogo);
   }, []);
-
-  const trocarTipoArte = (novoTipo) => {
-    setTipoArte(novoTipo);
-    if (novoTipo === 'reis') {
-      setTituloPost('REIS DO SÁBADO');
-      setSubtituloPost(FRASES_REIS[0]);
-    } else {
-      setTituloPost('HAT-TRICK');
-      setSubtituloPost(FRASES_HATTRICK[0]);
-    }
-  };
-
-  const handleUploadFotoPost = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const img = new Image();
-      img.onload = () => {
-        setFotoPostImg(img);
-        setZoomFoto(1);
-        setOffsetX(0);
-        setOffsetY(0);
-      };
-      img.src = ev.target.result;
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const handleCadastrarPatrocinador = async (e) => {
-    e.preventDefault();
-    if (!novoPatrocinadorNome.trim() || !novoPatrocinadorFile) {
-      alert('Informe o nome e escolha a imagem da logo do patrocinador.');
-      return;
-    }
-    setSalvandoPatrocinador(true);
-    try {
-      const logoBase64 = await otimizarLogoParaBanco(novoPatrocinadorFile);
-      const id = `pat_${Date.now()}`;
-      await setDoc(doc(db, "patrocinadores", id), {
-        id,
-        nome: novoPatrocinadorNome.trim(),
-        logoBase64,
-        ativoPadrao: true,
-        ordem: patrocinadoresBanco.length + 1
-      });
-      setNovoPatrocinadorNome('');
-      setNovoPatrocinadorFile(null);
-      setPatrocinadoresSelecionadosIds(prev => [...prev, id].slice(0, 6));
-      alert('Patrocinador salvo com sucesso!');
-    } catch (err) {
-      console.error(err);
-      alert('Erro ao salvar patrocinador.');
-    } finally {
-      setSalvandoPatrocinador(false);
-    }
-  };
-
-  const handleExcluirPatrocinador = async (id) => {
-    if (!window.confirm('Remover este patrocinador permanentemente do banco?')) return;
-    try {
-      await deleteDoc(doc(db, "patrocinadores", id));
-    } catch (err) {
-      console.error(err);
-      alert('Erro ao remover patrocinador.');
-    }
-  };
-
-  const togglePatrocinadorNaArte = (id) => {
-    setPatrocinadoresSelecionadosIds(prev => {
-      if (prev.includes(id)) return prev.filter(x => x !== id);
-      if (prev.length >= 6) {
-        alert('Você pode exibir até 6 patrocinadores por arte.');
-        return prev;
-      }
-      return [...prev, id];
-    });
-  };
-
-  useEffect(() => {
-    if (aba !== 'cadastrar' || !autenticado || subAbaAdmin !== 'post') return;
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    const W = 1080;
-    const H = 1350;
-    ctx.clearRect(0, 0, W, H);
-    const isHatTrick = tipoArte === 'hattrick';
-
-    const bgGrad = ctx.createLinearGradient(0, 0, W, H);
-    if (isHatTrick) {
-      bgGrad.addColorStop(0, '#2b0909');
-      bgGrad.addColorStop(0.5, '#120707');
-      bgGrad.addColorStop(1, '#041c14');
-    } else {
-      bgGrad.addColorStop(0, '#032218');
-      bgGrad.addColorStop(0.5, '#01120c');
-      bgGrad.addColorStop(1, '#120808');
-    }
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, W, H);
-
-    const headerY = 40;
-    if (logoArenaImg) {
-      ctx.save();
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.roundRect(56, headerY, 108, 108, 22);
-      ctx.fill();
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = '#fbbf24';
-      ctx.stroke();
-      ctx.drawImage(logoArenaImg, 64, headerY + 8, 92, 92);
-      ctx.restore();
-    }
-
-    const textStartX = logoArenaImg ? 182 : 56;
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '900 37px system-ui, -apple-system, sans-serif';
-    ctx.fillText('ARENA SINPROVENFS', textStartX, headerY + 66);
-
-    const frameX = 56, frameY = 174, frameW = W - 112, frameH = 852;
-    ctx.save();
-    ctx.beginPath();
-    ctx.roundRect(frameX, frameY, frameW, frameH, 28);
-    ctx.clip();
-    if (fotoPostImg) {
-      const scaleBase = Math.max(frameW / fotoPostImg.width, frameH / fotoPostImg.height);
-      const finalScale = scaleBase * zoomFoto;
-      const drawW = fotoPostImg.width * finalScale;
-      const drawH = fotoPostImg.height * finalScale;
-      ctx.drawImage(fotoPostImg, frameX + (frameW - drawW) / 2 + offsetX, frameY + (frameH - drawH) / 2 + offsetY, drawW, drawH);
-    } else {
-      ctx.fillStyle = isHatTrick ? '#1f0808' : '#05291e';
-      ctx.fillRect(frameX, frameY, frameW, frameH);
-    }
-    ctx.restore();
-  }, [aba, autenticado, subAbaAdmin, tipoArte, fotoPostImg, logoArenaImg, patrocinadoresCarregadosImgs, tituloPost, subtituloPost, dataPostTexto, jogadorHatTrick, golsHatTrick, zoomFoto, offsetX, offsetY]);
 
   useEffect(() => {
     const listaTimeA = Array.from(new Set([goleiroA, ...jogadoresA, ...(substitutosA || []), `⚠️ Gol Contra (Time Vermelho)`]));
@@ -657,6 +427,34 @@ export default function App() {
     setGolsDetalhados(prev => ({ ...prev, [nome]: Math.max(0, (prev[nome] || 0) + delta) }));
   };
 
+  const handleEditarJogo = (dataRodada, jogo) => {
+    if (!autenticado) { setSubAbaAdmin('sumula'); setAba('cadastrar'); alert('Faça login como administrador para editar partidas.'); return; }
+    const partes = dataRodada.split('/');
+    if (partes.length === 3) setDataJogo(`${partes[2]}-${partes[1]}-${partes[0]}`);
+    setJogoEditandoId(jogo.id);
+    setGoleiroA(jogo.goleiroA === "Convidado" ? "Gol. Convidado" : jogo.goleiroA);
+    setGoleiroB(jogo.goleiroB === "Convidado" ? "Gol. Convidado" : jogo.goleiroB);
+    setJogadoresA(jogo.jogadoresA || []);
+    setJogadoresB(jogo.jogadoresB || []);
+    setSubstitutosA(jogo.substitutosA || []);
+    setSubstitutosB(jogo.substitutosB || []);
+    setGolsA(jogo.golsA);
+    setGolsB(jogo.golsB);
+    const mapGols = {};
+    if (jogo.golsMarcados) jogo.golsMarcados.forEach(g => { mapGols[g.jogador] = g.quantidade; });
+    setGolsDetalhados(mapGols);
+    setSubAbaAdmin('sumula');
+    setAba('cadastrar');
+  };
+
+  const handleDeletarJogo = async (idJogo) => {
+    if (!autenticado) { setSubAbaAdmin('sumula'); setAba('cadastrar'); alert('Faça login como administrador para excluir partidas.'); return; }
+    if (window.confirm('Tem certeza de que deseja excluir esta súmula?')) {
+      try { await deleteDoc(doc(db, "partidas", idJogo)); alert('Súmula excluída com sucesso!'); }
+      catch (err) { console.error(err); alert('Erro ao excluir a súmula.'); }
+    }
+  };
+
   const handleSalvarJogo = async (e) => {
     e.preventDefault();
     const dataFormatada = dataJogo.split('-').reverse().join('/');
@@ -665,66 +463,37 @@ export default function App() {
     const rodadaExistente = historico.find(r => r.data === dataFormatada);
     const numPartida = rodadaExistente ? rodadaExistente.jogos.length + 1 : 1;
 
-    await setDoc(doc(db, "partidas", idJogo), {
-      id: idJogo,
-      dataRodada: dataFormatada,
-      partida: `PARTIDA ${String(numPartida).padStart(2, '0')}`,
-      timeA: `Time Vermelho`,
-      timeB: `Time Branco`,
-      golsA: Number(golsA),
-      golsB: Number(golsB),
-      goleiroA: goleiroA === "Convidado" ? "Gol. Convidado" : goleiroA,
-      goleiroB: goleiroB === "Convidado" ? "Gol. Convidado" : goleiroB,
-      jogadoresA, jogadoresB, substitutosA, substitutosB,
-      golsMarcados: golsMarcadosArray
-    });
-    alert('Súmula salva com sucesso!');
-    setDataSelecionada(dataFormatada);
-    resetForm();
-    setAba('jogos');
+    try {
+      await setDoc(doc(db, "partidas", idJogo), {
+        id: idJogo, dataRodada: dataFormatada, partida: `PARTIDA ${String(numPartida).padStart(2, '0')}`,
+        timeA: `Time Vermelho`, timeB: `Time Branco`, golsA: Number(golsA), golsB: Number(golsB),
+        goleiroA: goleiroA === "Convidado" ? "Gol. Convidado" : goleiroA,
+        goleiroB: goleiroB === "Convidado" ? "Gol. Convidado" : goleiroB,
+        jogadoresA, jogadoresB, substitutosA, substitutosB, golsMarcados: golsMarcadosArray
+      });
+      alert(jogoEditandoId ? 'Súmula atualizada!' : 'Nova partida salva!');
+      const anoSalvo = dataFormatada.split('/')[2];
+      if (anoSalvo === '2026' || anoSalvo === '2027') setTemporadaJogos(anoSalvo);
+      setDataSelecionada(dataFormatada);
+      resetForm();
+      setAba('jogos');
+    } catch (err) { console.error(err); alert('Erro ao salvar no Firestore!'); }
   };
 
   const calcularRankings = () => {
-    let mangabeira = temporadaJogos === '2026'
-      ? JSON.parse(JSON.stringify(dadosMangabeiraBase))
-      : ASSOCIADOS_OPCOES.filter(n => n !== "Convidado").map(nome => ({ nome, pontos: 0 }));
-    let brocador = temporadaJogos === '2026'
-      ? JSON.parse(JSON.stringify(dadosBrocadorBase))
-      : [...ASSOCIADOS_OPCOES.filter(n => n !== "Convidado"), ...GOLEIROS_OPCOES.filter(n => n !== "Gol. Convidado")].map(nome => ({ nome, gols: 0 }));
-    let cesar = temporadaJogos === '2026'
-      ? JSON.parse(JSON.stringify(dadosCesarBase))
-      : GOLEIROS_OPCOES.filter(n => n !== "Gol. Convidado").map(nome => ({ nome, pontos: 0, golsSofridos: 0 }));
+    let mangabeira = temporadaJogos === '2026' ? JSON.parse(JSON.stringify(dadosMangabeiraBase)) : ASSOCIADOS_OPCOES.filter(n => n !== "Convidado").map(nome => ({ nome, pontos: 0 }));
+    let brocador = temporadaJogos === '2026' ? JSON.parse(JSON.stringify(dadosBrocadorBase)) : [...ASSOCIADOS_OPCOES.filter(n => n !== "Convidado"), ...GOLEIROS_OPCOES.filter(n => n !== "Gol. Convidado")].map(nome => ({ nome, gols: 0 }));
+    let cesar = temporadaJogos === '2026' ? JSON.parse(JSON.stringify(dadosCesarBase)) : GOLEIROS_OPCOES.filter(n => n !== "Gol. Convidado").map(nome => ({ nome, pontos: 0, golsSofridos: 0 }));
 
     historico.filter(r => r.data.endsWith(`/${temporadaJogos}`)).forEach(r => {
       r.jogos.forEach(j => {
         const ptsA = j.golsA > j.golsB ? 3 : (j.golsA === j.golsB ? 1 : 0);
         const ptsB = j.golsB > j.golsA ? 3 : (j.golsA === j.golsB ? 1 : 0);
-        j.jogadoresA.forEach(nome => {
-          if (nome !== "Convidado") {
-            let p = mangabeira.find(x => x.nome === nome);
-            if (p) p.pontos += ptsA; else mangabeira.push({ nome, pontos: ptsA });
-          }
-        });
-        j.jogadoresB.forEach(nome => {
-          if (nome !== "Convidado") {
-            let p = mangabeira.find(x => x.nome === nome);
-            if (p) p.pontos += ptsB; else mangabeira.push({ nome, pontos: ptsB });
-          }
-        });
-        j.golsMarcados.forEach(g => {
-          if (g.jogador !== "Convidado" && g.jogador !== "Gol. Convidado" && !g.jogador.includes("Gol Contra")) {
-            let p = brocador.find(x => x.nome === g.jogador);
-            if (p) p.gols += g.quantidade; else brocador.push({ nome: g.jogador, gols: g.quantidade });
-          }
-        });
-        if (j.goleiroA !== "Convidado" && j.goleiroA !== "Gol. Convidado") {
-          let golA = cesar.find(x => x.nome === j.goleiroA);
-          if (golA) { golA.golsSofridos += j.golsB; golA.pontos += ptsA; }
-        }
-        if (j.goleiroB !== "Convidado" && j.goleiroB !== "Gol. Convidado") {
-          let golB = cesar.find(x => x.nome === j.goleiroB);
-          if (golB) { golB.golsSofridos += j.golsA; golB.pontos += ptsB; }
-        }
+        j.jogadoresA.forEach(nome => { if (nome !== "Convidado") { let p = mangabeira.find(x => x.nome === nome); if (p) p.pontos += ptsA; else mangabeira.push({ nome, pontos: ptsA }); } });
+        j.jogadoresB.forEach(nome => { if (nome !== "Convidado") { let p = mangabeira.find(x => x.nome === nome); if (p) p.pontos += ptsB; else mangabeira.push({ nome, pontos: ptsB }); } });
+        j.golsMarcados.forEach(g => { if (g.jogador !== "Convidado" && g.jogador !== "Gol. Convidado" && !g.jogador.includes("Gol Contra")) { let p = brocador.find(x => x.nome === g.jogador); if (p) p.gols += g.quantidade; else brocador.push({ nome: g.jogador, gols: g.quantidade }); } });
+        if (j.goleiroA !== "Convidado" && j.goleiroA !== "Gol. Convidado") { let golA = cesar.find(x => x.nome === j.goleiroA); if (golA) { golA.golsSofridos += j.golsB; golA.pontos += ptsA; } }
+        if (j.goleiroB !== "Convidado" && j.goleiroB !== "Gol. Convidado") { let golB = cesar.find(x => x.nome === j.goleiroB); if (golB) { golB.golsSofridos += j.golsA; golB.pontos += ptsB; } }
       });
     });
 
@@ -736,6 +505,14 @@ export default function App() {
   };
 
   const { mangabeira: rankingMangabeira, brocador: rankingBrocador, cesar: rankingCesar } = calcularRankings();
+
+  const historicoMapa = {};
+  historicoCampeoesBase.forEach(item => { historicoMapa[String(item.ano)] = item; });
+  historicoCampeoesBanco.forEach(item => { historicoMapa[String(item.ano)] = item; });
+  const historicoCampeoes = Object.values(historicoMapa).sort((a, b) => Number(b.ano) - Number(a.ano));
+
+  const historicoDaTemporada = historico.filter(r => r.data.endsWith(`/${temporadaJogos}`));
+  const rodadaAtual = historicoDaTemporada.find(r => r.data === dataSelecionada) || historicoDaTemporada[0];
 
   const SeletorTemporadaPremios = () => (
     <div className="flex items-center gap-1.5 bg-[#02130e] p-1.5 rounded-xl border border-emerald-800">
@@ -868,11 +645,329 @@ export default function App() {
               </div>
             </div>
 
-            {/* Seletor centralizado depois do gráfico do Prêmio César */}
             <div className="flex justify-center mb-6">
               <SeletorTemporadaPremios />
             </div>
           </>
+        )}
+
+        {aba === 'jogos' && (
+          <div className="bg-emerald-950/60 p-2 sm:p-4 rounded-2xl border border-emerald-900/80">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-4 border-b border-emerald-900/60 pb-3">
+              <div>
+                <h2 className="text-xl font-bold text-teal-300 flex items-center gap-1.5">⚽ Súmula e Resultados das Partidas ({temporadaJogos})</h2>
+                <p className="text-emerald-200/60 text-xs">{temporadaJogos === '2026' ? 'Arquivo histórico da temporada 2026' : 'Temporada oficial 2027 em andamento'}</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <SeletorTemporadaPremios />
+                {historicoDaTemporada.length > 0 && (
+                  <div className="flex items-center gap-1.5 bg-[#02130e] p-1.5 rounded-xl border border-emerald-800">
+                    <span className="text-[10px] font-bold text-emerald-400 uppercase">📅 Data:</span>
+                    <select value={rodadaAtual?.data || ''} onChange={(e) => setDataSelecionada(e.target.value)} className="bg-emerald-950 text-white font-bold text-xs px-2 py-1 rounded-lg border border-emerald-700 focus:outline-none">
+                      {historicoDaTemporada.map(r => (<option key={r.data} value={r.data}>{r.data} ({r.jogos.length} {r.jogos.length > 1 ? 'partidas' : 'partida'})</option>))}
+                    </select>
+                  </div>
+                )}
+              </div>
+            </div>
+            {historicoDaTemporada.length === 0 ? (
+              <div className="text-center py-8 bg-[#02130e]/80 rounded-xl border border-emerald-900/60">
+                <p className="text-base font-bold text-emerald-300">Nenhuma rodada cadastrada em {temporadaJogos} ainda!</p>
+                <p className="text-xs text-emerald-200/60 mt-1">Acesse "➕ Cadastrar" para lançar a primeira partida.</p>
+              </div>
+            ) : (
+              <div className="space-y-6">
+                {rodadaAtual?.jogos.map((j) => {
+                  const nomeGolA = j.goleiroA === "Convidado" ? "Gol. Convidado" : j.goleiroA;
+                  const nomeGolB = j.goleiroB === "Convidado" ? "Gol. Convidado" : j.goleiroB;
+                  const listaEscalacaoA = [{ nome: nomeGolA, tipo: 'goleiro' }, ...j.jogadoresA.map(n => ({ nome: n, tipo: 'titular' })), ...(j.substitutosA || []).map(n => ({ nome: n, tipo: 'substituto' }))];
+                  const listaEscalacaoB = [{ nome: nomeGolB, tipo: 'goleiro' }, ...j.jogadoresB.map(n => ({ nome: n, tipo: 'titular' })), ...(j.substitutosB || []).map(n => ({ nome: n, tipo: 'substituto' }))];
+                  const maxLinhas = Math.max(listaEscalacaoA.length, listaEscalacaoB.length, 1);
+                  const getGols = (obj) => { if (!obj || !j.golsMarcados) return 0; const item = j.golsMarcados.find(g => g.jogador === obj.nome); return item ? item.quantidade : 0; };
+                  return (
+                    <div key={j.id} className="w-full max-w-lg mx-auto my-3 font-sans">
+                      <div className="flex justify-between items-center mb-1.5 px-1">
+                        <span className="text-[11px] font-black uppercase text-emerald-400 tracking-wider">{j.partida} • {rodadaAtual.data}</span>
+                        <div className="flex items-center gap-1.5">
+                          <button onClick={() => handleEditarJogo(rodadaAtual.data, j)} className="bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded-full text-[10px] font-bold">✏️ Editar</button>
+                          <button onClick={() => handleDeletarJogo(j.id)} className="bg-red-500/20 text-red-300 border border-red-500/40 px-2 py-0.5 rounded-full text-[10px] font-bold">🗑️ Excluir</button>
+                        </div>
+                      </div>
+                      <div className="rounded-xl overflow-hidden shadow-2xl border border-emerald-800 bg-[#02130e]">
+                        <div className="relative bg-emerald-950 border-b-2 border-emerald-700 flex items-center justify-between px-4 py-1.5">
+                          <span className="font-black text-red-500 text-xs sm:text-sm uppercase">VERMELHO</span>
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-black text-lg text-white bg-[#010a07] px-2 py-0.5 rounded border border-emerald-800">{j.golsA}</span>
+                            <span className="font-extrabold text-xs text-amber-400">X</span>
+                            <span className="font-black text-lg text-white bg-[#010a07] px-2 py-0.5 rounded border border-emerald-800">{j.golsB}</span>
+                          </div>
+                          <span className="font-black text-white text-xs sm:text-sm uppercase">BRANCO</span>
+                        </div>
+                        <div className="divide-y divide-emerald-900/50 bg-[#02130e]">
+                          {Array.from({ length: maxLinhas }).map((_, idx) => {
+                            const pA = listaEscalacaoA[idx], pB = listaEscalacaoB[idx];
+                            const colsA = getGols(pA), colsB = getGols(pB);
+                            return (
+                              <div key={idx} className={`flex justify-between items-center px-3 py-1 text-xs ${idx % 2 === 0 ? 'bg-[#02130e]' : 'bg-[#042118]'}`}>
+                                <div className="flex items-center gap-1 w-1/2 truncate">
+                                  {pA && <><span className={`font-extrabold uppercase truncate ${pA.tipo === 'goleiro' ? 'text-amber-300' : 'text-emerald-100'}`}>{pA.tipo === 'goleiro' && '🧤 '}{pA.nome}{pA.tipo === 'substituto' && ' (Sub)'}</span>{colsA > 0 && <span className="bg-red-600 text-white font-black text-[9px] px-1 rounded-full">⚽ {colsA}</span>}</>}
+                                </div>
+                                <div className="flex items-center justify-end gap-1 w-1/2 truncate text-right">
+                                  {pB && <>{colsB > 0 && <span className="bg-slate-100 text-slate-950 font-black text-[9px] px-1 rounded-full">⚽ {colsB}</span>}<span className={`font-extrabold uppercase truncate ${pB.tipo === 'goleiro' ? 'text-amber-300' : 'text-emerald-100'}`}>{pB.tipo === 'substituto' && '(Sub) '}{pB.nome}{pB.tipo === 'goleiro' && ' 🧤'}</span></>}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+{aba === 'mangabeira' && (
+          <div className="bg-emerald-950/60 p-4 rounded-2xl border border-emerald-900/80">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-4 border-b border-emerald-900/60 pb-3">
+              <div>
+                <h2 className="text-xl font-bold text-emerald-300">🏆 Ranking Prêmio Mangabeira (Craque {temporadaJogos})</h2>
+                <p className="text-emerald-200/60 text-xs">Classificação geral por pontos conquistados</p>
+              </div>
+              <SeletorTemporadaPremios />
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b border-emerald-800 text-emerald-400 text-xs uppercase">
+                    <th className="py-2 px-3">Pos</th>
+                    <th className="py-2 px-3">Atleta</th>
+                    <th className="py-2 px-3 text-right">Pontos</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-emerald-900/50">
+                  {rankingMangabeira.map((item) => (
+                    <tr key={item.nome} className="hover:bg-emerald-900/30">
+                      <td className="py-2 px-3 font-black text-amber-300">{item.pos}º</td>
+                      <td className="py-2 px-3 font-bold text-white">{item.nome}</td>
+                      <td className="py-2 px-3 text-right font-black text-emerald-400">{item.pontos}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {aba === 'brocador' && (
+          <div className="bg-emerald-950/60 p-4 rounded-2xl border border-emerald-900/80">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-4 border-b border-emerald-900/60 pb-3">
+              <div>
+                <h2 className="text-xl font-bold text-red-400">⚽ Ranking Prêmio Brocador (Artilharia {temporadaJogos})</h2>
+                <p className="text-emerald-200/60 text-xs">Classificação geral por gols marcados</p>
+              </div>
+              <SeletorTemporadaPremios />
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b border-emerald-800 text-red-400 text-xs uppercase">
+                    <th className="py-2 px-3">Pos</th>
+                    <th className="py-2 px-3">Atleta</th>
+                    <th className="py-2 px-3 text-right">Gols</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-emerald-900/50">
+                  {rankingBrocador.map((item) => (
+                    <tr key={item.nome} className="hover:bg-emerald-900/30">
+                      <td className="py-2 px-3 font-black text-amber-300">{item.pos}º</td>
+                      <td className="py-2 px-3 font-bold text-white">{item.nome}</td>
+                      <td className="py-2 px-3 text-right font-black text-red-400">{item.gols}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {aba === 'cesar' && (
+          <div className="bg-emerald-950/60 p-4 rounded-2xl border border-emerald-900/80">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-4 border-b border-emerald-900/60 pb-3">
+              <div>
+                <h2 className="text-xl font-bold text-amber-300">🧤 Ranking Prêmio César (Goleiros {temporadaJogos})</h2>
+                <p className="text-emerald-200/60 text-xs">Comparativo de pontos e gols sofridos</p>
+              </div>
+              <SeletorTemporadaPremios />
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b border-emerald-800 text-amber-300 text-xs uppercase">
+                    <th className="py-2 px-3">Pos</th>
+                    <th className="py-2 px-3">Goleiro</th>
+                    <th className="py-2 px-3 text-right">Pontos</th>
+                    <th className="py-2 px-3 text-right">Gols Sofridos</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-emerald-900/50">
+                  {rankingCesar.map((item) => (
+                    <tr key={item.nome} className="hover:bg-emerald-900/30">
+                      <td className="py-2 px-3 font-black text-amber-300">{item.pos}º</td>
+                      <td className="py-2 px-3 font-bold text-white">{item.nome}</td>
+                      <td className="py-2 px-3 text-right font-black text-amber-400">{item.pontos}</td>
+                      <td className="py-2 px-3 text-right font-bold text-red-400">{item.golsSofridos}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {aba === 'historico' && (
+          <div className="bg-emerald-950/60 p-4 rounded-2xl border border-emerald-900/80">
+            <h2 className="text-xl font-bold text-purple-300 mb-4 border-b border-emerald-900/60 pb-2">📜 Histórico de Campeões</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {historicoCampeoes.map((item) => (
+                <div key={item.ano} className="bg-[#02130e] p-4 rounded-xl border border-emerald-800 space-y-1.5 text-sm">
+                  <h3 className="text-lg font-black text-amber-400">Temporada {item.ano}</h3>
+                  <p><span className="text-emerald-400 font-bold">Prêmio Mangabeira:</span> {item.mangabeira}</p>
+                  <p><span className="text-red-400 font-bold">Prêmio Brocador:</span> {item.brocador}</p>
+                  <p><span className="text-amber-300 font-bold">Prêmio César:</span> {item.cesar}</p>
+                  <p><span className="text-purple-300 font-bold">Time Campeão:</span> {item.timeCampeaoNome}</p>
+                  <p className="text-xs text-emerald-200/70"><span className="font-bold text-emerald-300">Elenco:</span> {item.timeCampeaoElenco}</p>
+                  <p className="text-xs text-emerald-200/70"><span className="font-bold text-emerald-300">Seleção:</span> {item.selecao}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {aba === 'campeoes' && (
+          <div className="bg-emerald-950/70 p-6 rounded-2xl border border-amber-500/50 text-center space-y-4">
+            <h2 className="text-2xl sm:text-3xl font-black text-amber-300">👑 CAMPEÕES {temporadaJogos} 🎆</h2>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+              <div className="bg-[#02130e] p-4 rounded-xl border border-emerald-600/40">
+                <p className="text-xs uppercase font-bold text-emerald-400">Prêmio Mangabeira</p>
+                <p className="text-xl font-black text-white mt-1">{rankingMangabeira[0]?.nome}</p>
+                <p className="text-emerald-300 font-bold">{rankingMangabeira[0]?.pontos} pts</p>
+              </div>
+              <div className="bg-[#02130e] p-4 rounded-xl border border-red-500/40">
+                <p className="text-xs uppercase font-bold text-red-400">Prêmio Brocador</p>
+                <p className="text-xl font-black text-white mt-1">{rankingBrocador[0]?.nome}</p>
+                <p className="text-red-300 font-bold">{rankingBrocador[0]?.gols} gols</p>
+              </div>
+              <div className="bg-[#02130e] p-4 rounded-xl border border-amber-500/40">
+                <p className="text-xs uppercase font-bold text-amber-300">Prêmio César</p>
+                <p className="text-xl font-black text-white mt-1">{rankingCesar[0]?.nome}</p>
+                <p className="text-amber-300 font-bold">{rankingCesar[0]?.pontos} pts</p>
+              </div>
+            </div>
+            <button onClick={() => setAba('geral')} className="mt-4 bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-5 py-2 rounded-xl text-sm">
+              Voltar para Visão Geral
+            </button>
+          </div>
+        )}
+
+        {aba === 'cadastrar' && (
+          <div className="bg-emerald-950/60 p-4 rounded-2xl border border-emerald-900/80">
+            {!autenticado ? (
+              <form onSubmit={handleLogin} className="max-w-sm mx-auto py-8 space-y-3 text-center">
+                <h2 className="text-lg font-bold text-amber-300">Área Restrita - Administrador</h2>
+                <input
+                  type="password"
+                  value={senhaInput}
+                  onChange={(e) => setSenhaInput(e.target.value)}
+                  placeholder="Digite a senha"
+                  className="w-full bg-[#02130e] border border-emerald-700 rounded-xl px-3 py-2 text-white focus:outline-none"
+                />
+                <button type="submit" className="w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black py-2 rounded-xl">
+                  Entrar
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={handleSalvarJogo} className="space-y-4">
+                <div className="flex flex-wrap justify-between items-center gap-2 border-b border-emerald-800 pb-3">
+                  <h2 className="text-lg font-bold text-amber-300">{jogoEditandoId ? '✏️ Editar Súmula' : '➕ Cadastrar Nova Súmula'}</h2>
+                  <button type="button" onClick={resetForm} className="text-xs bg-emerald-900 hover:bg-emerald-800 text-emerald-200 px-3 py-1 rounded-lg">
+                    Limpar Formulário
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="text-xs text-emerald-300 font-bold">Data da Rodada</label>
+                    <input type="date" value={dataJogo} onChange={(e) => setDataJogo(e.target.value)} className="w-full bg-[#02130e] border border-emerald-700 rounded-lg px-2 py-1.5 text-white text-sm" required />
+                  </div>
+                  <div>
+                    <label className="text-xs text-red-400 font-bold">Goleiro Vermelho</label>
+                    <select value={goleiroA} onChange={(e) => setGoleiroA(e.target.value)} className="w-full bg-[#02130e] border border-emerald-700 rounded-lg px-2 py-1.5 text-white text-sm">
+                      {GOLEIROS_OPCOES.map(g => <option key={g} value={g}>{g}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-xs text-slate-200 font-bold">Goleiro Branco</label>
+                    <select value={goleiroB} onChange={(e) => setGoleiroB(e.target.value)} className="w-full bg-[#02130e] border border-emerald-700 rounded-lg px-2 py-1.5 text-white text-sm">
+                      {GOLEIROS_OPCOES.map(g => <option key={g} value={g}>{g}</option>)}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="bg-[#02130e] p-3 rounded-xl border border-red-500/30">
+                    <h3 className="font-bold text-red-400 text-sm mb-2">Time Vermelho ({golsA} gols)</h3>
+                    <div className="flex flex-wrap gap-1.5">
+                      {ASSOCIADOS_OPCOES.map(nome => {
+                        const ativo = jogadoresA.includes(nome);
+                        return (
+                          <button key={nome} type="button" onClick={() => toggleJogador('A', nome)} className={`px-2 py-0.5 rounded text-xs font-bold border ${ativo ? 'bg-red-600 text-white border-red-400' : 'bg-emerald-950 text-emerald-200/70 border-emerald-800'}`}>
+                            {nome}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div className="bg-[#02130e] p-3 rounded-xl border border-slate-400/30">
+                    <h3 className="font-bold text-white text-sm mb-2">Time Branco ({golsB} gols)</h3>
+                    <div className="flex flex-wrap gap-1.5">
+                      {ASSOCIADOS_OPCOES.map(nome => {
+                        const ativo = jogadoresB.includes(nome);
+                        return (
+                          <button key={nome} type="button" onClick={() => toggleJogador('B', nome)} className={`px-2 py-0.5 rounded text-xs font-bold border ${ativo ? 'bg-slate-100 text-slate-950 border-white' : 'bg-emerald-950 text-emerald-200/70 border-emerald-800'}`}>
+                            {nome}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-[#02130e] p-3 rounded-xl border border-emerald-800">
+                  <h3 className="font-bold text-emerald-300 text-sm mb-2">⚽ Marcar Gols da Partida</h3>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {Array.from(new Set([goleiroA, ...jogadoresA, goleiroB, ...jogadoresB])).map(nome => (
+                      <div key={nome} className="flex items-center justify-between bg-emerald-950/80 px-2 py-1 rounded border border-emerald-800 text-xs">
+                        <span className="truncate font-bold">{nome}</span>
+                        <div className="flex items-center gap-1">
+                          <button type="button" onClick={() => handleGolsJogador(nome, -1)} className="bg-red-600/80 text-white w-5 h-5 rounded font-bold">-</button>
+                          <span className="w-4 text-center font-black">{golsDetalhados[nome] || 0}</span>
+                          <button type="button" onClick={() => handleGolsJogador(nome, 1)} className="bg-emerald-600 text-white w-5 h-5 rounded font-bold">+</button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <button type="submit" className="w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black py-2.5 rounded-xl text-sm">
+                  {jogoEditandoId ? '💾 Atualizar Súmula' : '💾 Salvar Nova Súmula'}
+                </button>
+              </form>
+            )}
+          </div>
         )}
       </div>
 
