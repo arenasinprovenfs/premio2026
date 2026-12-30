@@ -2048,16 +2048,16 @@ export default function App() {
               Goleiros (César)
             </button>
             <button 
-              onClick={() => setAba('historico')}
-              className={`px-3 py-1.5 rounded-lg transition-all ${aba === 'historico' ? 'bg-purple-600 text-white shadow-md font-bold' : 'text-emerald-200/70 hover:text-white'}`}
-            >
-              Histórico
-            </button>
-            <button 
               onClick={() => setAba('estatisticas')}
               className={`px-3 py-1.5 rounded-lg transition-all ${aba === 'estatisticas' ? 'bg-cyan-500 text-slate-950 shadow-md font-bold' : 'text-emerald-200/70 hover:text-white'}`}
             >
               📊 Estatísticas
+            </button>
+            <button 
+              onClick={() => setAba('historico')}
+              className={`px-3 py-1.5 rounded-lg transition-all ${aba === 'historico' ? 'bg-purple-600 text-white shadow-md font-bold' : 'text-emerald-200/70 hover:text-white'}`}
+            >
+              Histórico
             </button>
             <button 
               onClick={() => { resetForm(); setAba('cadastrar'); }}
