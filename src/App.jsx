@@ -1581,12 +1581,14 @@ export default function App() {
             >
               👑 Campeões 2026
             </button>
+            {/* ABA TORNEIO OCULTA TEMPORARIAMENTE
             <button 
               onClick={() => setAba('torneio')}
               className={`px-3 py-1.5 rounded-lg transition-all ${aba === 'torneio' ? 'bg-gradient-to-r from-orange-500 to-amber-400 text-slate-950 shadow-md font-black' : 'text-orange-300 hover:text-white border border-orange-500/40'}`}
             >
               🏆 Torneio
             </button>
+            */}
             <button 
               onClick={() => setAba('historico')}
               className={`px-3 py-1.5 rounded-lg transition-all ${aba === 'historico' ? 'bg-purple-600 text-white shadow-md font-bold' : 'text-emerald-200/70 hover:text-white'}`}
