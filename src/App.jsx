@@ -1242,6 +1242,177 @@ export default function App() {
 
   const { mangabeira: rankingMangabeira, brocador: rankingBrocador, cesar: rankingCesar } = calcularRankings();
 
+  const calcularEstatisticasAvancadas = () => {
+    const rodadasTemp = historico
+      .filter(r => r.data.endsWith(`/${temporadaJogos}`))
+      .sort((a, b) => {
+        const [dA, mA, yA] = a.data.split('/').map(Number);
+        const [dB, mB, yB] = b.data.split('/').map(Number);
+        return new Date(yA, mA - 1, dA) - new Date(yB, mB - 1, dB);
+      });
+
+    const jogadoresMap = {};
+    const duplasMap = {};
+    let totalPartidas = 0;
+    let totalGolsGeral = 0;
+    let maiorGoleada = null;
+    let partidaMaisGols = null;
+
+    const getJog = (nome) => {
+      if (!jogadoresMap[nome]) {
+        jogadoresMap[nome] = {
+          nome,
+          jogos: 0,
+          vitorias: 0,
+          empates: 0,
+          derrotas: 0,
+          pontos: 0,
+          gols: 0,
+          dobradinhas: 0,
+          hatTricks: 0,
+          resultados: [] // 'V', 'E', 'D' em ordem cronológica
+        };
+      }
+      return jogadoresMap[nome];
+    };
+
+    rodadasTemp.forEach(r => {
+      r.jogos.forEach(j => {
+        totalPartidas += 1;
+        const somaGols = (j.golsA || 0) + (j.golsB || 0);
+        const diffGols = Math.abs((j.golsA || 0) - (j.golsB || 0));
+        totalGolsGeral += somaGols;
+
+        if (!maiorGoleada || diffGols > maiorGoleada.diff || (diffGols === maiorGoleada.diff && somaGols > maiorGoleada.total)) {
+          maiorGoleada = {
+            data: r.data,
+            partida: j.partida,
+            placar: `${j.golsA} x ${j.golsB}`,
+            vencedor: j.golsA > j.golsB ? 'Time Vermelho' : (j.golsB > j.golsA ? 'Time Branco' : 'Empate'),
+            diff: diffGols,
+            total: somaGols
+          };
+        }
+
+        if (!partidaMaisGols || somaGols > partidaMaisGols.total) {
+          partidaMaisGols = {
+            data: r.data,
+            partida: j.partida,
+            placar: `${j.golsA} x ${j.golsB}`,
+            total: somaGols
+          };
+        }
+
+        const resA = j.golsA > j.golsB ? 'V' : (j.golsA === j.golsB ? 'E' : 'D');
+        const resB = j.golsB > j.golsA ? 'V' : (j.golsA === j.golsB ? 'E' : 'D');
+        const ptsA = resA === 'V' ? 3 : (resA === 'E' ? 1 : 0);
+        const ptsB = resB === 'V' ? 3 : (resB === 'E' ? 1 : 0);
+
+        const timeA = (j.jogadoresA || []).filter(n => n && n !== "Convidado");
+        const timeB = (j.jogadoresB || []).filter(n => n && n !== "Convidado");
+
+        const processarTime = (lista, res, pts) => {
+          lista.forEach(nome => {
+            const p = getJog(nome);
+            p.jogos += 1;
+            p.pontos += pts;
+            if (res === 'V') p.vitorias += 1;
+            else if (res === 'E') p.empates += 1;
+            else p.derrotas += 1;
+            p.resultados.push(res);
+          });
+
+          for (let i = 0; i < lista.length; i++) {
+            for (let k = i + 1; k < lista.length; k++) {
+              const par = [lista[i], lista[k]].sort().join(' & ');
+              if (!duplasMap[par]) {
+                duplasMap[par] = { dupla: par, jogos: 0, vitorias: 0, empates: 0, derrotas: 0, pontos: 0 };
+              }
+              duplasMap[par].jogos += 1;
+              duplasMap[par].pontos += pts;
+              if (res === 'V') duplasMap[par].vitorias += 1;
+              else if (res === 'E') duplasMap[par].empates += 1;
+              else duplasMap[par].derrotas += 1;
+            }
+          }
+        };
+
+        processarTime(timeA, resA, ptsA);
+        processarTime(timeB, resB, ptsB);
+
+        (j.golsMarcados || []).forEach(g => {
+          if (g.jogador && g.jogador !== "Convidado" && g.jogador !== "Gol. Convidado" && !g.jogador.includes("Gol Contra")) {
+            const p = getJog(g.jogador);
+            p.gols += g.quantidade;
+            if (g.quantidade === 2) p.dobradinhas += 1;
+            if (g.quantidade >= 3) p.hatTricks += 1;
+          }
+        });
+      });
+    });
+
+    const jogadores = Object.values(jogadoresMap).map(p => {
+      const aproveitamento = p.jogos > 0 ? Math.round((p.pontos / (p.jogos * 3)) * 100) : 0;
+      const mediaGols = p.jogos > 0 ? Number((p.gols / p.jogos).toFixed(2)) : 0;
+
+      // Sequência atual (a partir do último jogo para trás)
+      let invencibilidadeAtual = 0;
+      let vitoriasSeguidasAtual = 0;
+      for (let i = p.resultados.length - 1; i >= 0; i--) {
+        if (p.resultados[i] !== 'D') invencibilidadeAtual += 1;
+        else break;
+      }
+      for (let i = p.resultados.length - 1; i >= 0; i--) {
+        if (p.resultados[i] === 'V') vitoriasSeguidasAtual += 1;
+        else break;
+      }
+
+      return {
+        ...p,
+        aproveitamento,
+        mediaGols,
+        invencibilidadeAtual,
+        vitoriasSeguidasAtual
+      };
+    });
+
+    const maisFominha = [...jogadores].sort((a, b) => b.jogos - a.jogos || b.vitorias - a.vitorias)[0] || null;
+    const maisVitorias = [...jogadores].sort((a, b) => b.vitorias - a.vitorias || b.aproveitamento - a.aproveitamento)[0] || null;
+    const melhorAproveitamento = [...jogadores].sort((a, b) => b.aproveitamento - a.aproveitamento || b.jogos - a.jogos);
+    const melhorMediaGols = [...jogadores].sort((a, b) => b.mediaGols - a.mediaGols || b.gols - a.gols);
+    const topInvencibilidade = [...jogadores].sort((a, b) => b.invencibilidadeAtual - a.invencibilidadeAtual || b.vitoriasSeguidasAtual - a.vitoriasSeguidasAtual);
+    const topHatTricks = [...jogadores]
+      .filter(p => p.hatTricks > 0 || p.dobradinhas > 0)
+      .sort((a, b) => b.hatTricks - a.hatTricks || b.dobradinhas - a.dobradinhas || b.gols - a.gols);
+
+    const topDuplas = Object.values(duplasMap)
+      .map(d => ({
+        ...d,
+        aproveitamento: d.jogos > 0 ? Math.round((d.pontos / (d.jogos * 3)) * 100) : 0
+      }))
+      .sort((a, b) => b.vitorias - a.vitorias || b.aproveitamento - a.aproveitamento || b.jogos - a.jogos);
+
+    const mediaGolsPorPartida = totalPartidas > 0 ? (totalGolsGeral / totalPartidas).toFixed(2) : '0.00';
+
+    return {
+      totalPartidas,
+      totalGolsGeral,
+      mediaGolsPorPartida,
+      maiorGoleada,
+      partidaMaisGols,
+      maisFominha,
+      maisVitorias,
+      jogadores,
+      melhorAproveitamento,
+      melhorMediaGols,
+      topInvencibilidade,
+      topHatTricks,
+      topDuplas
+    };
+  };
+
+  const estatisticas = calcularEstatisticasAvancadas();
+
   // Mescla histórico base (2021-2025) com o Firestore e ordena do ano mais recente para o mais antigo
   const historicoMapa = {};
   historicoCampeoesBase.forEach(item => {
@@ -1881,6 +2052,12 @@ export default function App() {
               className={`px-3 py-1.5 rounded-lg transition-all ${aba === 'historico' ? 'bg-purple-600 text-white shadow-md font-bold' : 'text-emerald-200/70 hover:text-white'}`}
             >
               Histórico
+            </button>
+            <button 
+              onClick={() => setAba('estatisticas')}
+              className={`px-3 py-1.5 rounded-lg transition-all ${aba === 'estatisticas' ? 'bg-cyan-500 text-slate-950 shadow-md font-bold' : 'text-emerald-200/70 hover:text-white'}`}
+            >
+              📊 Estatísticas
             </button>
             <button 
               onClick={() => { resetForm(); setAba('cadastrar'); }}
@@ -2528,6 +2705,213 @@ export default function App() {
                 </div>
               ))}
             </div>
+          </div>
+        )}
+
+        {aba === 'estatisticas' && (
+          <div className="bg-emerald-950/60 p-4 sm:p-6 rounded-2xl border border-emerald-900/80 space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-emerald-900/60 pb-4">
+              <div>
+                <h2 className="text-xl sm:text-2xl font-black text-cyan-300 flex items-center gap-2">
+                  📊 Central de Estatísticas • {temporadaJogos}
+                </h2>
+                <p className="text-emerald-200/60 text-xs sm:text-sm">
+                  Dados calculados automaticamente a partir das súmulas registradas na temporada {temporadaJogos}
+                </p>
+              </div>
+              <SeletorTemporadaPremios />
+            </div>
+
+            {estatisticas.totalPartidas === 0 ? (
+              <div className="text-center py-10 bg-[#02130e]/80 rounded-xl border border-emerald-900/60">
+                <p className="text-base font-bold text-cyan-300">
+                  Nenhuma partida cadastrada em {temporadaJogos} para gerar estatísticas.
+                </p>
+                <p className="text-xs text-emerald-200/60 mt-1">
+                  Troque o ano no seletor acima ou lance a primeira súmula na aba ➕ Cadastrar.
+                </p>
+              </div>
+            ) : (
+              <>
+                {/* Cards de Resumo Geral */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div className="bg-[#02130e] p-4 rounded-xl border border-cyan-500/30 shadow">
+                    <span className="text-[10px] font-bold uppercase text-cyan-400">⚽ Média de Gols / Partida</span>
+                    <p className="text-3xl font-black text-white mt-1">{estatisticas.mediaGolsPorPartida}</p>
+                    <p className="text-[11px] text-emerald-200/60 mt-0.5">
+                      {estatisticas.totalGolsGeral} gols em {estatisticas.totalPartidas} jogos
+                    </p>
+                  </div>
+
+                  <div className="bg-[#02130e] p-4 rounded-xl border border-amber-500/30 shadow">
+                    <span className="text-[10px] font-bold uppercase text-amber-400">🔥 Maior Goleada</span>
+                    <p className="text-2xl font-black text-white mt-1">{estatisticas.maiorGoleada?.placar || '-'}</p>
+                    <p className="text-[11px] text-emerald-200/60 mt-0.5">
+                      {estatisticas.maiorGoleada ? `${estatisticas.maiorGoleada.vencedor} • ${estatisticas.maiorGoleada.data}` : '-'}
+                    </p>
+                  </div>
+
+                  <div className="bg-[#02130e] p-4 rounded-xl border border-red-500/30 shadow">
+                    <span className="text-[10px] font-bold uppercase text-red-400">💥 Partida com Mais Gols</span>
+                    <p className="text-2xl font-black text-white mt-1">{estatisticas.partidaMaisGols?.placar || '-'}</p>
+                    <p className="text-[11px] text-emerald-200/60 mt-0.5">
+                      {estatisticas.partidaMaisGols ? `${estatisticas.partidaMaisGols.total} gols • ${estatisticas.partidaMaisGols.data}` : '-'}
+                    </p>
+                  </div>
+
+                  <div className="bg-[#02130e] p-4 rounded-xl border border-emerald-500/30 shadow">
+                    <span className="text-[10px] font-bold uppercase text-emerald-400">🏃 Mais Fominha / Mais Vitórias</span>
+                    <p className="text-sm font-black text-white mt-1.5 truncate">
+                      Fominha: <span className="text-emerald-300">{estatisticas.maisFominha?.nome || '-'}</span> ({estatisticas.maisFominha?.jogos || 0}J)
+                    </p>
+                    <p className="text-sm font-black text-white mt-0.5 truncate">
+                      Vitórias: <span className="text-amber-300">{estatisticas.maisVitorias?.nome || '-'}</span> ({estatisticas.maisVitorias?.vitorias || 0}V)
+                    </p>
+                  </div>
+                </div>
+
+                {/* Tabela 1: Aproveitamento Real, Presença, V/E/D e Média de Gols */}
+                <div className="bg-[#02130e] p-4 rounded-2xl border border-emerald-900/70">
+                  <h3 className="text-base font-black text-white mb-1">
+                    📈 Aproveitamento Real, Presença (J / V / E / D) e Média de Gols
+                  </h3>
+                  <p className="text-emerald-200/60 text-xs mb-3">
+                    Aproveitamento (%) = pontos ganhos ÷ pontos disputados. Média = gols ÷ jogos.
+                  </p>
+                  <div className="overflow-x-auto max-h-96 overflow-y-auto">
+                    <table className="w-full text-left border-collapse">
+                      <thead className="sticky top-0 bg-emerald-950 text-[10px] font-black uppercase text-cyan-300 border-b border-emerald-800">
+                        <tr>
+                          <th className="p-2">Atleta</th>
+                          <th className="p-2 text-center">J</th>
+                          <th className="p-2 text-center">V</th>
+                          <th className="p-2 text-center">E</th>
+                          <th className="p-2 text-center">D</th>
+                          <th className="p-2 text-center">Aprov.</th>
+                          <th className="p-2 text-center">Gols</th>
+                          <th className="p-2 text-right">Média/J</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-emerald-900/40 text-xs">
+                        {estatisticas.melhorAproveitamento.map(p => (
+                          <tr key={p.nome} className="hover:bg-emerald-900/20">
+                            <td className="p-2 font-extrabold text-white">{p.nome}</td>
+                            <td className="p-2 text-center font-bold text-emerald-200">{p.jogos}</td>
+                            <td className="p-2 text-center font-bold text-emerald-400">{p.vitorias}</td>
+                            <td className="p-2 text-center text-amber-300">{p.empates}</td>
+                            <td className="p-2 text-center text-red-400">{p.derrotas}</td>
+                            <td className="p-2 text-center font-black text-cyan-300">{p.aproveitamento}%</td>
+                            <td className="p-2 text-center text-white">{p.gols}</td>
+                            <td className="p-2 text-right font-bold text-amber-300">{p.mediaGols.toFixed(2)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                {/* Grade: Sequência/Invencibilidade e Recorde de Hat-Tricks/Dobradinhas */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  <div className="bg-[#02130e] p-4 rounded-2xl border border-emerald-900/70">
+                    <h3 className="text-base font-black text-emerald-300 mb-1">
+                      🛡️ Sequência Atual / Invencibilidade
+                    </h3>
+                    <p className="text-emerald-200/60 text-xs mb-3">
+                      Jogos seguidos sem perder e sequência atual de vitórias
+                    </p>
+                    <div className="overflow-x-auto max-h-72 overflow-y-auto">
+                      <table className="w-full text-left border-collapse">
+                        <thead className="sticky top-0 bg-emerald-950 text-[10px] font-black uppercase text-emerald-300 border-b border-emerald-800">
+                          <tr>
+                            <th className="p-2">Atleta</th>
+                            <th className="p-2 text-center">Sem Perder</th>
+                            <th className="p-2 text-right">Vitórias Seg.</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-emerald-900/40 text-xs">
+                          {estatisticas.topInvencibilidade.slice(0, 15).map(p => (
+                            <tr key={p.nome} className="hover:bg-emerald-900/20">
+                              <td className="p-2 font-extrabold text-white">{p.nome}</td>
+                              <td className="p-2 text-center font-black text-emerald-400">{p.invencibilidadeAtual} {p.invencibilidadeAtual === 1 ? 'jogo' : 'jogos'}</td>
+                              <td className="p-2 text-right font-bold text-amber-300">{p.vitoriasSeguidasAtual}V</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  <div className="bg-[#02130e] p-4 rounded-2xl border border-emerald-900/70">
+                    <h3 className="text-base font-black text-red-400 mb-1">
+                      🎩 Hat-Tricks (3+) e Dobradinhas (2 gols)
+                    </h3>
+                    <p className="text-emerald-200/60 text-xs mb-3">
+                      Quantas vezes o jogador marcou 2 ou 3+ gols em uma mesma partida
+                    </p>
+                    {estatisticas.topHatTricks.length === 0 ? (
+                      <p className="text-xs text-emerald-200/60 py-6 text-center">
+                        Ainda não há dobradinhas ou hat-tricks registrados nesta temporada.
+                      </p>
+                    ) : (
+                      <div className="overflow-x-auto max-h-72 overflow-y-auto">
+                        <table className="w-full text-left border-collapse">
+                          <thead className="sticky top-0 bg-emerald-950 text-[10px] font-black uppercase text-red-300 border-b border-emerald-800">
+                            <tr>
+                              <th className="p-2">Atleta</th>
+                              <th className="p-2 text-center">Hat-Tricks (3+)</th>
+                              <th className="p-2 text-right">Dobradinhas (2)</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-emerald-900/40 text-xs">
+                            {estatisticas.topHatTricks.map(p => (
+                              <tr key={p.nome} className="hover:bg-emerald-900/20">
+                                <td className="p-2 font-extrabold text-white">{p.nome}</td>
+                                <td className="p-2 text-center font-black text-red-400">{p.hatTricks}</td>
+                                <td className="p-2 text-right font-bold text-amber-300">{p.dobradinhas}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Top Duplas */}
+                <div className="bg-[#02130e] p-4 rounded-2xl border border-emerald-900/70">
+                  <h3 className="text-base font-black text-amber-300 mb-1">
+                    🤝 Top Duplas (Jogando no Mesmo Time)
+                  </h3>
+                  <p className="text-emerald-200/60 text-xs mb-3">
+                    As duplas com mais vitórias e melhor aproveitamento quando escaladas juntas
+                  </p>
+                  <div className="overflow-x-auto max-h-80 overflow-y-auto">
+                    <table className="w-full text-left border-collapse">
+                      <thead className="sticky top-0 bg-emerald-950 text-[10px] font-black uppercase text-amber-300 border-b border-emerald-800">
+                        <tr>
+                          <th className="p-2">Dupla</th>
+                          <th className="p-2 text-center">Jogos</th>
+                          <th className="p-2 text-center">V / E / D</th>
+                          <th className="p-2 text-right">Aproveitamento</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-emerald-900/40 text-xs">
+                        {estatisticas.topDuplas.slice(0, 20).map(d => (
+                          <tr key={d.dupla} className="hover:bg-emerald-900/20">
+                            <td className="p-2 font-extrabold text-white">{d.dupla}</td>
+                            <td className="p-2 text-center text-emerald-200 font-bold">{d.jogos}</td>
+                            <td className="p-2 text-center text-emerald-300 font-bold">
+                              {d.vitorias}V / {d.empates}E / {d.derrotas}D
+                            </td>
+                            <td className="p-2 text-right font-black text-amber-300">{d.aproveitamento}%</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </>
+            )}
           </div>
         )}
 
