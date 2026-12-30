@@ -1783,7 +1783,7 @@ export default function App() {
         className="bg-emerald-950 text-amber-300 font-bold text-xs px-2 py-1 rounded-lg border border-emerald-700 focus:outline-none"
       >
         <option value="2027">2027 (Atual)</option>
-        <option value="2026">2026 (Arquivada)</option>
+        <option value="2026">2026</option>
       </select>
     </div>
   );
@@ -1957,17 +1957,17 @@ export default function App() {
 
         {aba === 'jogos' && (
           <div className="bg-emerald-950/60 p-2 sm:p-4 rounded-2xl border border-emerald-900/80">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-4 border-b border-emerald-900/60 pb-3">
+            <div className="flex flex-col items-center text-center gap-3 mb-6 border-b border-emerald-900/60 pb-4">
               <div>
-                <h2 className="text-xl font-bold text-teal-300 flex items-center gap-1.5">
+                <h2 className="text-2xl sm:text-4xl font-black text-teal-300 mb-1 flex items-center justify-center gap-2">
                   ⚽ Súmula e Resultados das Partidas ({temporadaJogos})
                 </h2>
-                <p className="text-emerald-200/60 text-xs">
+                <p className="text-emerald-200/60 text-xs sm:text-sm">
                   {temporadaJogos === '2026' ? 'Arquivo histórico da temporada 2026' : 'Temporada oficial 2027 em andamento'}
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center justify-center gap-2">
                 {historicoDaTemporada.length > 0 && (
                   <div className="flex items-center gap-1.5 bg-[#02130e] p-1.5 rounded-xl border border-emerald-800">
                     <span className="text-[10px] font-bold text-emerald-400 uppercase">📅 Data:</span>
@@ -2155,12 +2155,12 @@ export default function App() {
 
         {aba === 'mangabeira' && (
           <div className="bg-emerald-950/60 p-4 rounded-2xl border border-emerald-900/80">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-4">
+            <div className="flex flex-col items-center text-center gap-2 mb-6">
               <div>
-                <h2 className="text-xl font-bold text-emerald-300 mb-1">
+                <h2 className="text-2xl sm:text-4xl font-black text-emerald-300 mb-1 flex items-center justify-center gap-2">
                   Prêmio Mangabeira - Craque do Campeonato ({temporadaJogos})
                 </h2>
-                <p className="text-emerald-200/60 text-xs">
+                <p className="text-emerald-200/60 text-xs sm:text-sm">
                   {temporadaJogos === '2026' ? 'Arquivo histórico da temporada 2026' : 'Temporada oficial 2027 em andamento'}
                 </p>
               </div>
@@ -2191,12 +2191,12 @@ export default function App() {
 
         {aba === 'brocador' && (
           <div className="bg-emerald-950/60 p-4 rounded-2xl border border-emerald-900/80">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-4">
+            <div className="flex flex-col items-center text-center gap-2 mb-6">
               <div>
-                <h2 className="text-xl font-bold text-red-400 mb-1">
+                <h2 className="text-2xl sm:text-4xl font-black text-red-400 mb-1 flex items-center justify-center gap-2">
                   Prêmio Brocador - Artilharia ({temporadaJogos})
                 </h2>
-                <p className="text-emerald-200/60 text-xs">
+                <p className="text-emerald-200/60 text-xs sm:text-sm">
                   {temporadaJogos === '2026' ? 'Arquivo histórico da temporada 2026' : 'Temporada oficial 2027 em andamento'}
                 </p>
               </div>
@@ -2227,12 +2227,12 @@ export default function App() {
 
         {aba === 'cesar' && (
           <div className="bg-emerald-950/60 p-4 rounded-2xl border border-emerald-900/80">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-4">
+            <div className="flex flex-col items-center text-center gap-2 mb-6">
               <div>
-                <h2 className="text-xl font-bold text-amber-400 mb-1">
+                <h2 className="text-2xl sm:text-4xl font-black text-amber-400 mb-1 flex items-center justify-center gap-2">
                   Prêmio César - Desempenho de Goleiros ({temporadaJogos})
                 </h2>
-                <p className="text-emerald-200/60 text-xs">
+                <p className="text-emerald-200/60 text-xs sm:text-sm">
                   {temporadaJogos === '2026' ? 'Arquivo histórico da temporada 2026' : 'Temporada oficial 2027 em andamento'}
                 </p>
               </div>
@@ -2421,12 +2421,12 @@ export default function App() {
 
         {aba === 'historico' && (
           <div className="bg-emerald-950/60 p-4 sm:p-6 rounded-2xl border border-emerald-900/80">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-6">
+            <div className="flex flex-col items-center text-center gap-3 mb-6">
               <div>
-                <h2 className="text-xl font-bold text-purple-300 mb-1 flex items-center gap-2">
+                <h2 className="text-2xl sm:text-4xl font-black text-purple-300 mb-1 flex items-center justify-center gap-2">
                   🏆 Galeria de Campeões (Histórico)
                 </h2>
-                <p className="text-emerald-200/60 text-xs">Registro histórico dos premiados, seleções e equipes campeãs desde 2021</p>
+                <p className="text-emerald-200/60 text-xs sm:text-sm">Registro histórico dos premiados, seleções e equipes campeãs desde 2021</p>
               </div>
               {autenticado && (
                 <button
