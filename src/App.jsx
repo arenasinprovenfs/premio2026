@@ -1136,61 +1136,76 @@ export default function App() {
   };
 
   const calcularRankings = () => {
-    let mangabeira = JSON.parse(JSON.stringify(dadosMangabeiraBase));
-    let brocador = JSON.parse(JSON.stringify(dadosBrocadorBase));
-    let cesar = JSON.parse(JSON.stringify(dadosCesarBase));
+    let mangabeira = temporadaJogos === '2026'
+      ? JSON.parse(JSON.stringify(dadosMangabeiraBase))
+      : ASSOCIADOS_OPCOES.filter(n => n !== "Convidado").map(nome => ({ nome, pontos: 0 }));
 
-    historico.forEach(r => {
-      r.jogos.forEach(j => {
-        const ptsA = j.golsA > j.golsB ? 3 : (j.golsA === j.golsB ? 1 : 0);
-        const ptsB = j.golsB > j.golsA ? 3 : (j.golsA === j.golsB ? 1 : 0);
+    let brocador = temporadaJogos === '2026'
+      ? JSON.parse(JSON.stringify(dadosBrocadorBase))
+      : [
+          ...ASSOCIADOS_OPCOES.filter(n => n !== "Convidado"),
+          ...GOLEIROS_OPCOES.filter(n => n !== "Gol. Convidado")
+        ].map(nome => ({ nome, gols: 0 }));
 
-        j.jogadoresA.forEach(nome => {
-          if (nome !== "Convidado") {
-            let p = mangabeira.find(x => x.nome === nome);
-            if (p) p.pontos += ptsA;
+    let cesar = temporadaJogos === '2026'
+      ? JSON.parse(JSON.stringify(dadosCesarBase))
+      : GOLEIROS_OPCOES.filter(n => n !== "Gol. Convidado").map(nome => ({ nome, pontos: 0, golsSofridos: 0 }));
+
+    historico
+      .filter(r => r.data.endsWith(`/${temporadaJogos}`))
+      .forEach(r => {
+        r.jogos.forEach(j => {
+          const ptsA = j.golsA > j.golsB ? 3 : (j.golsA === j.golsB ? 1 : 0);
+          const ptsB = j.golsB > j.golsA ? 3 : (j.golsA === j.golsB ? 1 : 0);
+
+          j.jogadoresA.forEach(nome => {
+            if (nome !== "Convidado") {
+              let p = mangabeira.find(x => x.nome === nome);
+              if (p) p.pontos += ptsA;
+              else mangabeira.push({ nome, pontos: ptsA });
+            }
+          });
+
+          j.jogadoresB.forEach(nome => {
+            if (nome !== "Convidado") {
+              let p = mangabeira.find(x => x.nome === nome);
+              if (p) p.pontos += ptsB;
+              else mangabeira.push({ nome, pontos: ptsB });
+            }
+          });
+
+          j.golsMarcados.forEach(g => {
+            if (
+              g.jogador !== "Convidado" &&
+              g.jogador !== "Gol. Convidado" &&
+              !g.jogador.includes("Gol Contra")
+            ) {
+              let p = brocador.find(x => x.nome === g.jogador);
+              if (p) {
+                p.gols += g.quantidade;
+              } else {
+                brocador.push({ nome: g.jogador, gols: g.quantidade });
+              }
+            }
+          });
+
+          if (j.goleiroA !== "Convidado" && j.goleiroA !== "Gol. Convidado") {
+            let golA = cesar.find(x => x.nome === j.goleiroA);
+            if (golA) {
+              golA.golsSofridos += j.golsB;
+              golA.pontos += ptsA;
+            }
           }
-        });
 
-        j.jogadoresB.forEach(nome => {
-          if (nome !== "Convidado") {
-            let p = mangabeira.find(x => x.nome === nome);
-            if (p) p.pontos += ptsB;
-          }
-        });
-
-        j.golsMarcados.forEach(g => {
-          if (
-            g.jogador !== "Convidado" && 
-            g.jogador !== "Gol. Convidado" && 
-            !g.jogador.includes("Gol Contra")
-          ) {
-            let p = brocador.find(x => x.nome === g.jogador);
-            if (p) {
-              p.gols += g.quantidade;
-            } else {
-              brocador.push({ nome: g.jogador, gols: g.quantidade });
+          if (j.goleiroB !== "Convidado" && j.goleiroB !== "Gol. Convidado") {
+            let golB = cesar.find(x => x.nome === j.goleiroB);
+            if (golB) {
+              golB.golsSofridos += j.golsA;
+              golB.pontos += ptsB;
             }
           }
         });
-
-        if (j.goleiroA !== "Convidado" && j.goleiroA !== "Gol. Convidado") {
-          let golA = cesar.find(x => x.nome === j.goleiroA);
-          if (golA) {
-            golA.golsSofridos += j.golsB;
-            golA.pontos += ptsA;
-          }
-        }
-
-        if (j.goleiroB !== "Convidado" && j.goleiroB !== "Gol. Convidado") {
-          let golB = cesar.find(x => x.nome === j.goleiroB);
-          if (golB) {
-            golB.golsSofridos += j.golsA;
-            golB.pontos += ptsB;
-          }
-        }
       });
-    });
 
     return {
       mangabeira: mangabeira.sort((a, b) => b.pontos - a.pontos).map((item, i) => ({ ...item, pos: i + 1 })),
@@ -1248,7 +1263,7 @@ export default function App() {
     const nomesGol = rankingCesar.filter(p => p.pontos === maxPtsC).map(p => p.nome);
     const nomesLinha = rankingMangabeira.filter(p => p.pontos >= corte7).map(p => p.nome);
 
-    setHistAno('2026');
+    setHistAno(temporadaJogos);
     setHistMangabeira(campM);
     setHistBrocador(campB);
     setHistCesar(campC);
@@ -1479,7 +1494,7 @@ export default function App() {
 
   const torneioStats = calcularEstatisticasTorneio();
 
-  // Print da Aba Campeões 2026
+  // Print da Aba Campeões
   const gerarCanvasCampeoes = () => {
     const W = 1080;
     const H = 1350;
@@ -1533,7 +1548,7 @@ export default function App() {
     ctx.stroke();
     ctx.fillStyle = '#fcd34d';
     ctx.font = '900 18px system-ui, -apple-system, sans-serif';
-    ctx.fillText('🏆 ENCERRAMENTO DA TEMPORADA 2026', W / 2, 67);
+    ctx.fillText(`🏆 ENCERRAMENTO DA TEMPORADA ${temporadaJogos}`, W / 2, 67);
 
     ctx.fillStyle = '#ffffff';
     ctx.font = '900 54px system-ui, -apple-system, sans-serif';
@@ -1633,7 +1648,7 @@ export default function App() {
     ctx.textAlign = 'center';
     ctx.fillStyle = '#5eead4';
     ctx.font = '900 32px system-ui, sans-serif';
-    ctx.fillText('🌟 SELEÇÃO DA TEMPORADA 2026', W / 2, selY + 56);
+    ctx.fillText(`🌟 SELEÇÃO DA TEMPORADA ${temporadaJogos}`, W / 2, selY + 56);
     ctx.fillStyle = '#d1fae5';
     ctx.font = '600 19px system-ui, sans-serif';
     ctx.fillText(
@@ -1705,7 +1720,7 @@ export default function App() {
     ctx.textAlign = 'center';
     ctx.fillStyle = 'rgba(167, 243, 208, 0.75)';
     ctx.font = '700 18px system-ui, sans-serif';
-    ctx.fillText('ARENA SINPROVENFS • PAINEL OFICIAL DE PRÊMIOS 2026', W / 2, 1308);
+    ctx.fillText(`ARENA SINPROVENFS • PAINEL OFICIAL DE PRÊMIOS ${temporadaJogos}`, W / 2, 1308);
 
     return canvas;
   };
@@ -1717,7 +1732,7 @@ export default function App() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = 'campeoes-2026-arena-sinprovenfs.png';
+      link.download = `campeoes-${temporadaJogos}-arena-sinprovenfs.png`;
       document.body.appendChild(link);
       link.click();
       setTimeout(() => {
@@ -1754,6 +1769,25 @@ export default function App() {
     `⚠️ Gol Contra (Time Branco)`
   ]));
 
+  const SeletorTemporadaPremios = () => (
+    <div className="flex items-center gap-1.5 bg-[#02130e] p-1.5 rounded-xl border border-emerald-800">
+      <span className="text-[10px] font-bold text-amber-400 uppercase">🗂️ Ano:</span>
+      <select
+        value={temporadaJogos}
+        onChange={(e) => {
+          const novaTemp = e.target.value;
+          setTemporadaJogos(novaTemp);
+          const prim = historico.find(r => r.data.endsWith(`/${novaTemp}`));
+          setDataSelecionada(prim ? prim.data : '');
+        }}
+        className="bg-emerald-950 text-amber-300 font-bold text-xs px-2 py-1 rounded-lg border border-emerald-700 focus:outline-none"
+      >
+        <option value="2027">2027 (Atual)</option>
+        <option value="2026">2026 (Arquivada)</option>
+      </select>
+    </div>
+  );
+
   return (
     <div className="min-h-screen bg-[#031d15] text-emerald-50 p-2 sm:p-6 font-sans flex flex-col justify-between relative">
       <canvas
@@ -1773,7 +1807,7 @@ export default function App() {
               <h1 className="text-xl sm:text-2xl font-black text-white tracking-wide">
                 ARENA SINPROVENFS
               </h1>
-              <p className="text-emerald-400 font-bold text-xs tracking-wider uppercase">Painel Oficial de Prêmios 2026</p>
+              <p className="text-emerald-400 font-bold text-xs tracking-wider uppercase">Painel Oficial de Prêmios {temporadaJogos}</p>
             </div>
           </div>
 
@@ -1825,16 +1859,17 @@ export default function App() {
 
         {aba === 'geral' && (
           <>
-            <div className="flex justify-center mb-6">
+            <div className="flex flex-wrap justify-center items-center gap-3 mb-6">
+              <SeletorTemporadaPremios />
               <button
                 type="button"
                 onClick={() => {
                   dispararFogosEChuvaPrata();
                   setAba('campeoes');
                 }}
-                className="bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 hover:from-amber-300 hover:to-yellow-400 text-slate-950 font-black px-7 py-3.5 rounded-2xl shadow-xl shadow-amber-500/20 border-2 border-white/60 text-sm sm:text-base tracking-wide transition-all transform hover:scale-105 active:scale-95 flex items-center gap-2"
+                className="bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 hover:from-amber-300 hover:to-yellow-400 text-slate-950 font-black px-7 py-3 rounded-2xl shadow-xl shadow-amber-500/20 border-2 border-white/60 text-sm sm:text-base tracking-wide transition-all transform hover:scale-105 active:scale-95 flex items-center gap-2"
               >
-                👑 CAMPEÕES 2026 🎆
+                👑 CAMPEÕES {temporadaJogos} 🎆
               </button>
             </div>
 
@@ -1928,22 +1963,7 @@ export default function App() {
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <div className="flex items-center gap-1.5 bg-[#02130e] p-1.5 rounded-xl border border-emerald-800">
-                  <span className="text-[10px] font-bold text-amber-400 uppercase">🗂️ Ano:</span>
-                  <select 
-                    value={temporadaJogos} 
-                    onChange={(e) => {
-                      const novaTemp = e.target.value;
-                      setTemporadaJogos(novaTemp);
-                      const prim = historico.find(r => r.data.endsWith(`/${novaTemp}`));
-                      setDataSelecionada(prim ? prim.data : '');
-                    }}
-                    className="bg-emerald-950 text-amber-300 font-bold text-xs px-2 py-1 rounded-lg border border-emerald-700 focus:outline-none"
-                  >
-                    <option value="2027">2027 (Atual)</option>
-                    <option value="2026">2026 (Arquivada)</option>
-                  </select>
-                </div>
+                <SeletorTemporadaPremios />
 
                 {historicoDaTemporada.length > 0 && (
                   <div className="flex items-center gap-1.5 bg-[#02130e] p-1.5 rounded-xl border border-emerald-800">
@@ -2132,8 +2152,17 @@ export default function App() {
 
         {aba === 'mangabeira' && (
           <div className="bg-emerald-950/60 p-4 rounded-2xl border border-emerald-900/80">
-            <h2 className="text-xl font-bold text-emerald-300 mb-1">Prêmio Mangabeira - Craque do Campeonato</h2>
-            <p className="text-emerald-200/60 text-xs mb-4">Classificação geral baseada nos pontos conquistados por partida</p>
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-4">
+              <div>
+                <h2 className="text-xl font-bold text-emerald-300 mb-1">
+                  Prêmio Mangabeira - Craque do Campeonato ({temporadaJogos})
+                </h2>
+                <p className="text-emerald-200/60 text-xs">
+                  {temporadaJogos === '2026' ? 'Arquivo histórico da temporada 2026' : 'Temporada oficial 2027 em andamento'}
+                </p>
+              </div>
+              <SeletorTemporadaPremios />
+            </div>
             
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
@@ -2160,8 +2189,17 @@ export default function App() {
 
         {aba === 'brocador' && (
           <div className="bg-emerald-950/60 p-4 rounded-2xl border border-emerald-900/80">
-            <h2 className="text-xl font-bold text-red-400 mb-1">Prêmio Brocador - Artilharia</h2>
-            <p className="text-emerald-200/60 text-xs mb-4">Classificação geral de marcadores de gol</p>
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-4">
+              <div>
+                <h2 className="text-xl font-bold text-red-400 mb-1">
+                  Prêmio Brocador - Artilharia ({temporadaJogos})
+                </h2>
+                <p className="text-emerald-200/60 text-xs">
+                  {temporadaJogos === '2026' ? 'Arquivo histórico da temporada 2026' : 'Temporada oficial 2027 em andamento'}
+                </p>
+              </div>
+              <SeletorTemporadaPremios />
+            </div>
 
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
@@ -2188,8 +2226,17 @@ export default function App() {
 
         {aba === 'cesar' && (
           <div className="bg-emerald-950/60 p-4 rounded-2xl border border-emerald-900/80">
-            <h2 className="text-xl font-bold text-amber-400 mb-1">Prêmio César - Desempenho de Goleiros</h2>
-            <p className="text-emerald-200/60 text-xs mb-4">Pontuação geral e total de gols sofridos</p>
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-4">
+              <div>
+                <h2 className="text-xl font-bold text-amber-400 mb-1">
+                  Prêmio César - Desempenho de Goleiros ({temporadaJogos})
+                </h2>
+                <p className="text-emerald-200/60 text-xs">
+                  {temporadaJogos === '2026' ? 'Arquivo histórico da temporada 2026' : 'Temporada oficial 2027 em andamento'}
+                </p>
+              </div>
+              <SeletorTemporadaPremios />
+            </div>
 
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
@@ -2234,7 +2281,7 @@ export default function App() {
             <div className="bg-[#02130e] p-5 sm:p-8 rounded-2xl border-2 border-amber-500/40 shadow-2xl space-y-8">
               <div className="text-center space-y-2 border-b border-emerald-900/80 pb-5">
                 <span className="inline-block bg-amber-400/20 text-amber-300 border border-amber-400/50 text-[11px] font-black uppercase tracking-widest px-3 py-1 rounded-full">
-                  🏆 Encerramento da Temporada 2026
+                  🏆 Encerramento da Temporada {temporadaJogos}
                 </span>
                 <h2 className="text-3xl sm:text-4xl font-black text-white tracking-wide">
                   GALERIA DOS <span className="text-amber-400">CAMPEÕES</span>
@@ -2244,6 +2291,7 @@ export default function App() {
                 </p>
 
                 <div className="flex flex-wrap justify-center gap-2 pt-3">
+                  <SeletorTemporadaPremios />
                   <button
                     type="button"
                     onClick={handleBaixarPrintCampeoes}
@@ -2328,7 +2376,7 @@ export default function App() {
               <div className="bg-emerald-950/50 p-5 sm:p-6 rounded-2xl border-2 border-teal-500/40 space-y-5">
                 <div className="text-center">
                   <h3 className="text-xl sm:text-2xl font-black text-teal-300 tracking-wide">
-                    🌟 SELEÇÃO DA TEMPORADA 2026
+                    🌟 SELEÇÃO DA TEMPORADA {temporadaJogos}
                   </h3>
                   <p className="text-emerald-200/70 text-xs mt-1">
                     Goleiro(s) campeão(ões) do Troféu César + Top 7 jogadores de linha
@@ -2542,7 +2590,7 @@ export default function App() {
                         onClick={puxarCampeoesAtuaisParaHistorico}
                         className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs px-3 py-2 rounded-xl shadow"
                       >
-                        ⚡ Puxar Campeões 2026 dos Rankings
+                        ⚡ Puxar Campeões {temporadaJogos} dos Rankings
                       </button>
                     </div>
 
